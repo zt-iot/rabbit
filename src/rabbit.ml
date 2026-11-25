@@ -50,6 +50,10 @@ let options = Arg.align [
      Arg.Bool (fun b -> Config.optimize := b),
      "<bool> Enable of disable compressing produced Tamarin model (default: true)");
 
+    ("--cancel-structures",
+     Arg.Bool (fun b -> Config.cancel_structures := b),
+     "<bool> Enable or disable cancelling structure facts when compressing (default: true)");
+
     ("--tag-transition",
      Arg.Bool (fun b -> Config.tag_transition := b),
      "<bool> Enable or disable tagging transitions in produced Tamarin model (default: true)");

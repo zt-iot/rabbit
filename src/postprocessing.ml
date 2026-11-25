@@ -185,6 +185,7 @@ let reduce_conditions post pre' =
       | InjectiveFact (fid, _, e', arg') -> (* structure *)
         begin match List.filter (fun f -> fact_eq_by_fid f fid) post with
         | [] -> f :: pre
+        | _ when not !Config.cancel_structures -> error' ConflictingCondition'
         | [InjectiveFact (_, _, e, arg)] ->
           if !Config.debug then (
             print_endline "Testing";
