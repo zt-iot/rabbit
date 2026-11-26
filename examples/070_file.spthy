@@ -37,13 +37,13 @@ rule Server_let_intro_scall____1___9_41[role="Server"]
       Fr(n_0_4),
       !ACP_(<'rab_Server', param>, 'rab__secret_pub', 'rab_fopen'),
       !ACP_(<'rab_Server', param>, 'rab__secret_pub', 'rab_fopen'),
-      File_Server(param, loc_0, n_0_3) ]
+      File_Server(param, 'rab__secret_pub', n_0_3) ]
     --[ Transition_(<'rab_Server', param>, 'rab___1', %v_),
         Valid(),
         Eq_(n_0_12, n_0_17),
         Eq_(n_0_3, n_0_12) ]->
     [ State_Server(<'rab___9', param, %v_>, 'rab_unit', 'rab_empty', 'rab_empty', 'rab_empty'),
-      File_Server(param, loc_0, n_0_3) ]
+      File_Server(param, 'rab__secret_pub', n_0_3) ]
 
 rule Server_init_filesys___0___1_0[role="Server"]
   : [ State_Server(<'rab___0', param, %v_>, return_var_0, 'rab_empty', 'rab_empty', 'rab_empty') ]

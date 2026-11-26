@@ -76,7 +76,7 @@ let fact_rec_on_expr f (p : expr -> expr) =
   | NeqFact (e1, e2) -> NeqFact (p e1, p e2)
   | AccessFact (nsp, param, ch, sys) -> AccessFact (nsp,p param, p ch, sys)
   | AccessGenFact (nsp, param) -> AccessGenFact (nsp, p param)
-  | FileFact (nsp, path, data) -> FileFact(nsp, path, p data)
+  | FileFact (nsp, path, data) -> FileFact(nsp, p path, p data)
   | InitFact el -> InitFact (List.map p el)
   | InjectiveFact (fid, nsp, e, el) -> InjectiveFact (fid, nsp, p e,  p el)
   | FreshFact e ->  FreshFact (p e)

@@ -235,7 +235,7 @@ rule Client_ta__guarded_guarded______4_____4__0_1__90[role="Client_ta"]
       Fr(n__0__15),
       !ACP__(<'rab__Client_ta', param>, n__0__8, 'rab__fopen'),
       !ACP__(<'rab__Client_ta', param>, n__0__8, 'rab__fopen'),
-      File__Client_ta(param, loc__0, n__0__14),
+      File__Client_ta(param, n__0__8, n__0__14),
       !ACP__(<'rab__Client_ta', param>, <'rab__rpc', param>, 'rab__'),
       Invoke(<'rab__rpc', param>, n__2__8, n__1__8, n__0__8) ]
     --[ Transition__(<'rab__Client_ta', param>, 'rab_____4', %v__),
@@ -243,7 +243,7 @@ rule Client_ta__guarded_guarded______4_____4__0_1__90[role="Client_ta"]
         Eq__(n__2__8, 'rab__sign_image'),
         Eq__(n__0__14, n__0__23) ]->
     [ State__Client_ta(<'rab_____4__0_1', param, %v__>, 'rab__unit', <n__0__8, n__1__8, n__2__8>, 'rab__empty', t__0__8),
-      File__Client_ta(param, loc__0, n__0__14),
+      File__Client_ta(param, n__0__8, n__0__14),
       Returned(<'rab__rpc', param>, sign(n__1__8, dec(n__0__23, t__0__8))) ]
 
 rule Client_ta__init_filesys_ini_____0_____2__0_0__89[role="Client_ta"]
