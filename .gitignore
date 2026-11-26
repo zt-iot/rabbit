@@ -15,6 +15,9 @@ examples/*.viz
 examples/*.svg
 examples/*.svg2
 
-# experiment runs (experiments/evaluate.sh)
-experiments/log/
-experiments/evaluate.sh.config.env
+# experiment runs (experiments/camserver/evaluate.sh, experiments/benchmarks/evaluate.sh)
+experiments/*/log/
+experiments/*/spthy/
+experiments/*/results/
+experiments/tables.*
+!experiments/tables.tex

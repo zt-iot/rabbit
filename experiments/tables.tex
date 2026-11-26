@@ -1,0 +1,85 @@
+% Tables built from the results.tex files that the evaluators write.
+% Build: cd experiments && pdflatex tables.tex   (a missing result prints a bold ??)
+\documentclass{article}
+\usepackage[margin=1.5cm,landscape]{geometry}
+\usepackage{amssymb}
+\InputIfFileExists{camserver/results/results.tex}{}{}
+\InputIfFileExists{benchmarks/results/results.tex}{}{}
+\providecommand{\restime}[3]{\textbf{??}}  % if neither file exists
+\providecommand{\restrans}[2]{\textbf{??}}
+
+% One row of the Cam-Image table: label, E, T, model, model with assumptions.
+\newcommand{\camrow}[5]{#1 & #2 & #3
+  & \restime{#4}{uncompressed.nosublemmas}{Reachable} & \restime{#4}{uncompressed.nosublemmas}{Correspondence}
+  & \restime{#4}{compressed.nosublemmas}{Reachable} & \restime{#4}{compressed.nosublemmas}{Correspondence}
+  & \restime{#4}{compressed.sublemmas}{Reachable} & \restime{#4}{compressed.sublemmas}{Correspondence}
+  & \restime{#4}{compressed.sublemmas}{SubLemmas}
+  & \restime{#5}{compressed.sublemmas}{Reachable} & \restime{#5}{compressed.sublemmas}{Correspondence}
+  & \restime{#5}{compressed.sublemmas}{SubLemmas} \\}
+
+% One row of the benchmark table: loops, structs, file, chan.  \m is the model name; it is
+% defined globally because each table cell is a group.
+\newcommand{\benchtimes}[2]{\restime{#1}{#2}{Reachable} + \restime{#1}{#2}{Correspondence}}
+\newcommand{\benchrow}[4]{\xdef\m{loops#1.structs#2.file-#3.chan-#4}#1 & #2 & #3 & #4
+  & \restrans{\m}{uncompressed.nosublemmas} & \restrans{\m}{compressed-nocancel.nosublemmas}
+  & \restrans{\m}{compressed.nosublemmas}
+  & \benchtimes{\m}{uncompressed.nosublemmas} & \benchtimes{\m}{compressed-nocancel.nosublemmas}
+  & \benchtimes{\m}{compressed.nosublemmas}
+  & \benchtimes{\m}{compressed.sublemmas} (+ \restime{\m}{compressed.sublemmas}{SubLemmas}) \\}
+
+\begin{document}
+
+\begin{table}
+  \caption{Cam-Image: full results in seconds.  ``E'' and ``T'' stand for eavesdropping and tampering,
+    ``R'', ``C'', ``S'' for reachability, correspondence and the sub-lemmas.  Bold: falsified.}
+  \centering
+  \begin{tabular}{l|cc||cc|cc|ccc|ccc}
+    \hline
+    & \multicolumn{2}{c||}{attacks} & \multicolumn{2}{c|}{Original} & \multicolumn{2}{c|}{+Compressed}
+    & \multicolumn{3}{c|}{+Sub-lemmas} & \multicolumn{3}{c}{+Assume} \\
+    System & E & T & R & C & R & C & R & C & S & R & C & S \\
+    \hline
+    \camrow{Default}{-}{-}                   {default.noattack}   {dyncheck.noattack}
+    \camrow{}{$\checkmark$}{-}               {default.notampering}{dyncheck.notampering}
+    \camrow{}{-}{$\checkmark$}               {default.nopassive}  {dyncheck.nopassive}
+    \camrow{}{$\checkmark$}{$\checkmark$}    {default}            {dyncheck}
+    \hline
+    \camrow{Param.}{-}{-}                    {parameterized.noattack}   {parameterized.dyncheck.noattack}
+    \camrow{}{$\checkmark$}{-}               {parameterized.notampering}{parameterized.dyncheck.notampering}
+    \camrow{}{-}{$\checkmark$}               {parameterized.nopassive}  {parameterized.dyncheck.nopassive}
+    \camrow{}{$\checkmark$}{$\checkmark$}    {parameterized}            {parameterized.dyncheck}
+    \hline
+  \end{tabular}
+\end{table}
+
+\begin{table}
+  \caption{Benchmarks: transitions, and times in seconds as R + C (+ S).  Bold: falsified.}
+  \centering
+  \begin{tabular}{cccc|ccc|cccc}
+    \hline
+    & & & & \multicolumn{3}{c|}{transitions} & & Compressed, & & Compressed \\
+    loops & structs & file & chan & uncompr. & no canc. & compr. & Uncompressed & no cancellation & Compressed & + sub-lemmas \\
+    \hline
+    \benchrow{1}{0}{none}{oneway}
+    \hline
+    \benchrow{0}{0}{none}{oneway}
+    \benchrow{2}{0}{none}{oneway}
+    \benchrow{3}{0}{none}{oneway}
+    \hline
+    \benchrow{1}{1}{none}{oneway}
+    \benchrow{1}{2}{none}{oneway}
+    \benchrow{1}{4}{none}{oneway}
+    \hline
+    \benchrow{1}{0}{read}{oneway}
+    \benchrow{1}{0}{readwrite}{oneway}
+    \hline
+    \benchrow{1}{0}{none}{reqresp}
+    \benchrow{1}{0}{none}{rpc}
+    \hline
+    \benchrow{2}{2}{read}{reqresp}
+    \benchrow{3}{4}{readwrite}{rpc}
+    \hline
+  \end{tabular}
+\end{table}
+
+\end{document}
