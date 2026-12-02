@@ -1,11 +1,12 @@
 # Experiments
 
-There are two experiments, each in a directory with the same layout:
+There are three experiments, each in a directory with the same layout:
 
 | Directory | Rabbit models in `rabbit/` |
 | --- | --- |
 | `camserver/` | the Cam-Image models of the paper, in four attack settings |
 | `benchmarks/` | a family of client–server models that vary one dimension at a time, written by `generate.py` |
+| `comparison/` | the Cam-Image model without the file system, also modelled in SAPIC+ (`sapic/`) |
 
 ## The benchmarks
 
@@ -126,15 +127,34 @@ the first two configurations, R, C and S in the third) and 8 `dyncheck` models �
 `benchmarks/evaluate.sh` translates each of the 13 models in all four configurations,
 including `compressed-nocancel.nosublemmas`: 13 × 9 = 117 Tamarin runs.
 
+`comparison/evaluate.sh` compares Rabbit with SAPIC+ and ProVerif on one system, the default
+Cam-Image system (eavesdropping and tampering) without the file system. Its two models are
+
+- `rabbit/default.nofile.rab`: `camserver/rabbit/default.rab` with the two read-only files
+  replaced by their contents. The TA signs with `priv_k` itself, instead of reading
+  `enc(priv_k, sym_k)` from `/secret/priv` and decrypting it, and the server holds `pk(priv_k)`,
+  instead of reading it from `/secret/pub`.
+- `sapic/default.nofile.spthy`: the same system in SAPIC+, written by hand. Loops are encoded
+  with private channels (a loop body runs when it receives a token on one channel, and the
+  loop ends with a token on another) and guarded choice with a lock channel.
+
+The evaluator runs Rabbit in the three configurations of the Cam-Image tables (R and C, and S
+with sub-lemmas), Tamarin on the SAPIC+ model (configuration `sapic`), and ProVerif on the
+SAPIC+ model exported by `tamarin-prover -m=proverif`, one file per lemma in `pv/`
+(configuration `proverif`): 7 + 2 + 2 = 11 runs. SAPIC+ and ProVerif use no auxiliary
+lemmas; the sub-lemmas are specific to Rabbit's translation.
+
 ## Running
 
 Requirements: Rabbit built from this repository (`dune build`), Tamarin 1.10.0 with
-Maude 2.7.1, Python 3, and `timeout` (macOS: `brew install coreutils`).
+Maude 2.7.1, Python 3, and `timeout` (macOS: `brew install coreutils`); for `comparison/`
+also ProVerif 2.05.
 
 ```sh
 cd experiments
 MEM=100 camserver/evaluate.sh
 MEM=100 benchmarks/evaluate.sh
+MEM=100 comparison/evaluate.sh
 pdflatex tables.tex
 ```
 
@@ -153,7 +173,9 @@ memory footprint of Tamarin and Maude, which includes compressed and swapped mem
 Arguments such as `rabbit/default.rab` restrict an evaluator to these models.
 
 The evaluator skips runs that `runs.tsv` already records with the same `TIMEOUT` and
-`CORES`, so after an interruption it resumes where it stopped. Ctrl-C stops the current
+`CORES`, so after an interruption it resumes where it stopped. It skips a run only if the
+last such line has exit 0, 124 or 200; a run that ended in an error, such as a Tamarin
+killed from outside (137, 143), runs again. Ctrl-C stops the current
 run, which is then not recorded. Delete `runs.tsv` to start over. `results/env-*.txt`
 records the commit, the tools and the machine of each start.
 
@@ -176,7 +198,8 @@ If a run was recorded more than once, the last line counts.
   If `exit` is 0, it is the processing time that Tamarin prints at the end of the log,
   rounded to seconds, in bold if the log reports a lemma as falsified. Otherwise it is
   `TO` (124), `OoM` (200) or `error EXIT`. A run that finished but whose log has no
-  verdict is `error 0`.
+  verdict is `error 0`. For ProVerif (configuration `proverif`), which prints no processing
+  time, it is `wall_seconds`, and a query that ProVerif cannot prove prints as `SECONDS (?)`.
 - `\restrans{MODEL}{CONFIG}`: the number of transitions of `spthy/MODEL.CONFIG.spthy`,
   counted as its rules other than the `Init__` and `Const__` rules.
 

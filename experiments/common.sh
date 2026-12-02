@@ -1,4 +1,5 @@
-# Shared by camserver/evaluate.sh and benchmarks/evaluate.sh, sourced from their directory.
+# Shared by the evaluators camserver/, benchmarks/ and comparison/evaluate.sh, sourced from
+# their directory.
 #
 # Settings (environment variables):
 #   TIMEOUT=60      Tamarin timeout per run in minutes (as in the paper)
@@ -11,9 +12,13 @@
 # verify MODEL CONFIG translates rabbit/MODEL.rab to spthy/MODEL.CONFIG.spthy and runs
 # Tamarin once per lemma, logging to log/MODEL.CONFIG.LEMMA.log (the last 10 MB
 # of the output, which contain the results) and appending a line to results/runs.tsv.
+# verify_sapic MODEL runs Tamarin on the SAPIC+ model sapic/MODEL.spthy (configuration sapic),
+# then exports it to ProVerif once per lemma, to pv/MODEL.proverif.LEMMA.pv, and runs ProVerif
+# on each (configuration proverif).
 # Exit codes there: 0 finished, 124 timeout, 200 memory limit, other: error.
-# Runs already in runs.tsv with the same TIMEOUT and CORES are skipped, so an interrupted
-# script resumes where it stopped; delete runs.tsv to start over.
+# A run is skipped when its last line in runs.tsv with the same TIMEOUT and CORES has exit
+# 0, 124 or 200, so an interrupted script resumes where it stopped and reruns the runs that
+# ended in an error (e.g. a Tamarin killed from outside); delete runs.tsv to start over.
 
 set -u
 : "${TIMEOUT:=60}" "${CORES:=4}" "${MEM:=}" "${RABBIT:=rabbit}"
@@ -32,6 +37,7 @@ mkdir -p spthy log results
   echo "commit: $(git rev-parse HEAD 2> /dev/null)$(git diff --quiet HEAD -- .. ../../src 2> /dev/null || echo ' with uncommitted changes')"
   echo "rabbit: $(command -v "$RABBIT")"
   tamarin-prover --version 2>&1 | grep -E '^(Tamarin|Maude) version'
+  if command -v proverif > /dev/null; then proverif --help 2>&1 | head -1 | cut -d. -f1-2; fi
   echo "machine: $(uname -sm), $(sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize 2> /dev/null | paste -sd' ' -)"
   echo "TIMEOUT=$TIMEOUT CORES=$CORES MEM=$MEM"
 } | tee "results/env-$(date +%Y%m%d-%H%M%S).txt"
@@ -58,16 +64,30 @@ verify() {  # MODEL CONFIG
   if [[ $2 == *.sublemmas ]]; then run "$1" "$2" SubLemmas; fi
 }
 
+verify_sapic() {  # MODEL
+  local lemma
+  cp "sapic/$1.spthy" "spthy/$1.sapic.spthy"
+  run "$1" sapic Reachable
+  run "$1" sapic Correspondence
+  mkdir -p pv
+  for lemma in Reachable Correspondence; do
+    tamarin-prover "spthy/$1.sapic.spthy" --lemma="$lemma" -m=proverif > "pv/$1.proverif.$lemma.pv" 2> /dev/null ||
+      { echo "ProVerif export failed: $1 $lemma" >&2; exit 1; }
+    run "$1" proverif "$lemma"
+  done
+}
+
 run() {  # MODEL CONFIG LEMMA
-  local spthy=spthy/$1.$2.spthy log=log/$1.$2.$3.log prove=(--prove="$3")
+  local spthy=spthy/$1.$2.spthy log=log/$1.$2.$3.log prove=(--prove="$3") cmd
   local start pids killed=false rc
-  cut -f1-3,6,7 results/runs.tsv | grep -qxF "$1"$'\t'"$2"$'\t'"$3"$'\t'"$TIMEOUT"$'\t'"$CORES" && return
+  recorded "$1" "$2" "$3" && return
   [[ $3 == SubLemmas ]] && prove=(--prove=AlwaysStarts__ --prove=AlwaysStartsWhenEnds__ --prove=TransitionOnce__)
+  if [[ $2 == proverif ]]; then cmd=(proverif "pv/$1.$2.$3.pv")
+  else cmd=(tamarin-prover "$spthy" +RTS -N"$CORES" -RTS "${prove[@]}" --quiet); fi
   echo "[$(date '+%F %T')] $1 $2 $3"
   start=$(date +%s)
   ( set -o pipefail
-    "$TIMEOUT_CMD" $((TIMEOUT * 60)) tamarin-prover "$spthy" +RTS -N"$CORES" -RTS "${prove[@]}" --quiet \
-      < /dev/null 2>&1 | tail -c 10000000 > "$log" ) 2> /dev/null &
+    "$TIMEOUT_CMD" $((TIMEOUT * 60)) "${cmd[@]}" < /dev/null 2>&1 | tail -c 10000000 > "$log" ) 2> /dev/null &
   RUN_PID=$!
   while [[ -n $MEM ]] && kill -0 $RUN_PID 2> /dev/null; do  # memory watchdog
     sleep 2
@@ -87,6 +107,12 @@ run() {  # MODEL CONFIG LEMMA
   if $killed; then rc=200; echo "killed: memory above $MEM GB" >> "$log"; fi
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" $rc $(( $(date +%s) - start )) \
     "$TIMEOUT" "$CORES" "$(date '+%F %T')" >> results/runs.tsv
+}
+
+recorded() {  # MODEL CONFIG LEMMA: its last line in runs.tsv (same TIMEOUT, CORES) has exit 0, 124 or 200
+  awk -F'\t' -v m="$1" -v c="$2" -v l="$3" -v t="$TIMEOUT" -v n="$CORES" '
+    $1 == m && $2 == c && $3 == l && $6 == t && $7 == n { e = $4 }
+    END { exit !(e == "0" || e == "124" || e == "200") }' results/runs.tsv
 }
 
 descendants() {  # PID: the process and its descendants

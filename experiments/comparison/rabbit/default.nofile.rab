@@ -1,0 +1,148 @@
+(*** Cam-Server Model without the file system ***)
+(* camserver/rabbit/default.rab with its two read-only files replaced by their contents,
+   to match sapic/default.nofile.spthy: the TA signs with priv_k itself (default.rab reads
+   enc(priv_k, sym_k) from /secret/priv and decrypts it with sym_k), and the server holds
+   pk(priv_k) (default.rab reads it from /secret/pub).  Everything else, including the
+   attacker (eavesdropping on the client's memory and tampering with the server's
+   receptions), is as in default.rab. *)
+load "pervasives.rab" (* load common functions *)
+load "udp_rpc.rab"   (* load syscalls on channels *)
+
+(* system call to get a picture, represented by a fresh value *)
+syscall get_picture () {
+  new v in
+  v
+}
+
+(*** Type Declarations and Access Control Rules ***)
+type server_t 	  : process
+type client_t 	  : process
+type client_ta_t  : process
+
+type udp_t 	  : channel
+type rpc_t 	  : channel
+
+allow client_t udp_t [send]
+allow server_t udp_t [recv]
+
+allow client_t rpc_t [connect_rpc, invoke_rpc, close_rpc]
+allow client_t rpc_t [.]
+allow client_ta_t rpc_t [accept_rpc]
+allow client_ta_t rpc_t [.]
+
+allow client_t [get_picture]
+
+(*** Attacker Model ***)
+
+attack tamper_channel on recv (c) {
+  case [c::store(j), ::In(w)] ->
+    w
+  end
+}
+
+allow attack server_t [tamper_channel]
+
+passive attack eaves_mem (v) {
+  put [::Out(v)]
+}
+
+allow client_t [eaves_mem]
+
+(** global constants **)
+const fresh priv_k
+
+(** installed channels **)
+channel udp : udp_t
+channel rpc : rpc_t
+
+(** process templates **)
+process client(ch_net : udp_t, ch_rpc : rpc_t) : client_t {
+  var privkey_path = "/secret/priv"
+  var invoke_func = "sign_image"
+
+  main {
+    var conn = connect_rpc(ch_rpc) in
+    repeat
+    | [] ->
+      var image = get_picture() in
+
+      _ := eaves_mem(image);
+
+      var sig = invoke_rpc(conn, invoke_func, image, privkey_path) in
+
+      _ := eaves_mem(sig);
+
+      event [::ImgSend(image)];
+      _ := send(ch_net, (sig, image))
+    until
+    | [] -> skip
+    end;
+
+    _ := close_rpc(conn) ;
+
+    event [::ClientClose ()]
+  }
+}
+
+process client_ta(ch_rpc : rpc_t) : client_ta_t {
+  var privkey = priv_k
+
+  function sign_image(image, privkey_path) {
+    sign(image, privkey)
+  }
+
+  main {
+    _ := accept_rpc(ch_rpc);
+
+    repeat
+    | [ch_rpc::invoke(fname, image, priv_path)] →
+      case
+      | [fname = "sign_image"] →
+        var signed = sign_image(image, priv_path) in
+        put[ch_rpc:: Returned(signed)]
+
+      | [fname != "sign_image"] →
+        event [InValidName(fname)]
+      end
+    until
+    | [ch_rpc::exit()] → skip
+    end;
+
+    event [::ClientTAClose ()]
+  }
+}
+
+process server(ch_net : udp_t) : server_t {
+  var pubkey = pk(priv_k)
+
+  main {
+    repeat
+    | [] →
+      var p = recv(ch_net) in
+      var res = verify(fst(p), snd(p), pubkey) in
+      case
+      | [res = true] →
+        event [::ImgRecvValid(snd(p))]
+
+      | [res != true] →
+        event [::ImgRecvInvalid(snd(p))]
+      end
+    until
+    | [::False()] →  skip
+    end
+  }
+}
+
+(** Process Configuration and Expected Properties **)
+system
+  client(udp, rpc)
+  |	server(udp)
+  |	client_ta(rpc)
+requires
+[
+  lemma Reachable :
+    reachable ::ClientClose(), ::ClientTAClose(), ::ImgRecvValid(x) ;
+
+  lemma Correspondence :
+    corresponds ::ImgRecvValid(x) ~> ::ImgSend (x)
+]

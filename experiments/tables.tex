@@ -5,6 +5,7 @@
 \usepackage{amssymb}
 \InputIfFileExists{camserver/results/results.tex}{}{}
 \InputIfFileExists{benchmarks/results/results.tex}{}{}
+\InputIfFileExists{comparison/results/results.tex}{}{}
 \providecommand{\restime}[3]{\textbf{??}}  % if neither file exists
 \providecommand{\restrans}[2]{\textbf{??}}
 
@@ -78,6 +79,30 @@
     \hline
     \benchrow{2}{2}{read}{reqresp}
     \benchrow{3}{4}{readwrite}{rpc}
+    \hline
+  \end{tabular}
+\end{table}
+
+\begin{table}
+  \caption{Cam-Image without the file system (default system, eavesdropping and tampering): times in
+    seconds.  Rabbit and SAPIC+: Tamarin's processing time; ProVerif: wall-clock time of the run.
+    Bold: falsified.}
+  \centering
+  \begin{tabular}{ll|ccc}
+    \hline
+    Tool & Configuration & R & C & S \\
+    \hline
+    Rabbit & uncompressed & \restime{default.nofile}{uncompressed.nosublemmas}{Reachable}
+      & \restime{default.nofile}{uncompressed.nosublemmas}{Correspondence} & - \\
+    & compressed & \restime{default.nofile}{compressed.nosublemmas}{Reachable}
+      & \restime{default.nofile}{compressed.nosublemmas}{Correspondence} & - \\
+    & compressed, sub-lemmas & \restime{default.nofile}{compressed.sublemmas}{Reachable}
+      & \restime{default.nofile}{compressed.sublemmas}{Correspondence}
+      & \restime{default.nofile}{compressed.sublemmas}{SubLemmas} \\
+    SAPIC+ & Tamarin & \restime{default.nofile}{sapic}{Reachable}
+      & \restime{default.nofile}{sapic}{Correspondence} & - \\
+    ProVerif & exported from SAPIC+ & \restime{default.nofile}{proverif}{Reachable}
+      & \restime{default.nofile}{proverif}{Correspondence} & - \\
     \hline
   \end{tabular}
 \end{table}
