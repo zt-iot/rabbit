@@ -1112,10 +1112,13 @@ let translate_sys
       | None -> []
       | Some _ -> [ FreshFact' Param ]
     in
+    (* The rule of the initial system has no premise, so the Init restriction makes it fire
+       at most once.  The rule of a generator needs no Init: it consumes Fr(param), and each
+       fresh value is created at most once, so it fires at most once for each param. *)
     let label =
       match n_opt with
       | None -> [ InitFact [ String (system n_opt) ] ]
-      | Some _ -> [ InitFact [ List [ String (system n_opt); Param ] ] ]
+      | Some _ -> []
     in
     let param_string =
       match n_opt with
