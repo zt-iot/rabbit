@@ -75,9 +75,9 @@ configuration CONFIG of the experiment (see below), it
    keeping the end of Tamarin's output in `log/MODEL.CONFIG.LEMMA.log`;
 3. records each Tamarin run as one line of `results/runs.tsv`.
 
-At the end it calls `summarize.py`, which writes the results as LaTeX macros to
-`results/results.tex`. The sample document `tables.tex` builds the paper's tables from them.
-Both evaluators share their code in `common.sh`.
+At the end it calls `summarize.py`, which writes the results of all three experiments as
+LaTeX macros to one file, `experiments/results.tex`. The sample document `tables.tex` builds
+the paper's tables from it. The evaluators share their code in `common.sh`.
 
 The lemmas are `Reachable` (R) and `Correspondence` (C) of each model, and, in the
 configurations with sub-lemmas, the three sub-lemmas, proved together in one run that is
@@ -192,7 +192,8 @@ Each line of `results/runs.tsv` is one Tamarin run:
 | `finished` | date and time the run ended |
 
 If a run was recorded more than once, the last line counts.
-`results/results.tex` defines two macros, whose arguments are the names in `runs.tsv`:
+`experiments/results.tex` defines three macros. The arguments of the first two are the names
+in `runs.tsv`:
 
 - `\restime{MODEL}{CONFIG}{LEMMA}`, e.g. `\restime{default.notampering}{compressed.sublemmas}{Correspondence}`.
   If `exit` is 0, it is the processing time that Tamarin prints at the end of the log,
@@ -202,15 +203,24 @@ If a run was recorded more than once, the last line counts.
   time, it is `wall_seconds`, and a query that ProVerif cannot prove prints as `SECONDS (?)`.
 - `\restrans{MODEL}{CONFIG}`: the number of transitions of `spthy/MODEL.CONFIG.spthy`,
   counted as its rules other than the `Init__` and `Const__` rules.
+- `\resenv{DIR}{KEY}`: the environment of the experiment `DIR` (`camserver`, `benchmarks` or
+  `comparison`), from its `results/env-*.txt`. KEY is `commit` (abbreviated, with `+` if
+  there were uncommitted changes), `tamarin`, `maude`, `proverif`, `machine`, `timeout`
+  (minutes), `cores`, `mem` (e.g. `100 GB` or `none`), `runs` (the number of runs in
+  `runs.tsv`), or `first` and `last` (the date of the first start and of the end of the last
+  run). It uses the starts that recorded the runs in `runs.tsv`: the last start before the
+  first run ended, and the later ones. If they differ in a value, for example a resume with
+  another Maude, it gives all their values separated by ` / `. `tables.tex` prints these under
+  each table.
 
 A run that is not in `runs.tsv` prints as a bold `??`. `summarize.py` describes how to
 change the way the results print. In `tables.tex`, `\camrow` and `\benchrow` show which
-model and configuration each cell of a row uses. To use the results in a paper, copy the
-two `results.tex` files and the table code.
+model and configuration each cell of a row uses. To use the results in a paper, copy
+`results.tex` and the table code.
 
 ## Keeping the results
 
-`results.tex` is computed from `results/runs.tsv`, the logs in `log/` (which contain the
-times and verdicts) and the translated models in `spthy/` (which give the numbers of
-transitions). Keep all three to check `results.tex` or to recompute it with
-`python3 summarize.py DIR`. Each log holds at most the last 10 MB of Tamarin's output.
+`results.tex` is computed from each experiment's `results/` (`runs.tsv` and the `env-*.txt`
+files), the logs in `log/` (which contain the times and verdicts) and the translated models in
+`spthy/` (which give the numbers of transitions). Keep them to check `results.tex` or to
+recompute it with `python3 summarize.py`. Each log holds at most the last 10 MB of Tamarin's output.

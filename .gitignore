@@ -20,5 +20,6 @@ experiments/*/log/
 experiments/*/spthy/
 experiments/*/results/
 experiments/*/pv/
+experiments/results.tex
 experiments/tables.*
 !experiments/tables.tex
