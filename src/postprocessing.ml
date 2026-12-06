@@ -76,7 +76,7 @@ let fact_rec_on_expr f (p : expr -> expr) =
   | NeqFact (e1, e2) -> NeqFact (p e1, p e2)
   | AccessFact (nsp, param, ch, sys) -> AccessFact (nsp,p param, p ch, sys)
   | AccessGenFact (nsp, param) -> AccessGenFact (nsp, p param)
-  | FileFact (nsp, path, data) -> FileFact(nsp, p path, p data)
+  | FileFact (nsp, param, path, data) -> FileFact(nsp, p param, p path, p data)
   | InitFact el -> InitFact (List.map p el)
   | InjectiveFact (fid, nsp, e, el) -> InjectiveFact (fid, nsp, p e,  p el)
   | FreshFact e ->  FreshFact (p e)
@@ -162,7 +162,7 @@ let fact_eq_by_fid f fid' =
 
 let fact_eq_file_fact f =
   begin match f with
-  | FileFact (_, _, _) -> true
+  | FileFact _ -> true
   | _ -> false
   end
 
@@ -203,7 +203,7 @@ let reduce_conditions post pre' =
           )
         | _ -> error' ConflictingCondition'
         end
-      | FileFact (_, _, _) ->
+      | FileFact _ ->
         begin match List.filter (fun f -> fact_eq_file_fact f) post with
         | [] -> f :: pre
         | _ -> error' ConflictingCondition'
@@ -214,7 +214,7 @@ let reduce_conditions post pre' =
       (fun f ->
         begin match f with
         | Fact (fid, _, _) | PathFact (fid, _, _, _) | InjectiveFact (fid, _, _, _) -> not (List.exists (fun f -> fact_eq_by_fid f fid) pre')
-        | FileFact (_, _, _) -> not (List.exists (fun f -> fact_eq_file_fact f) pre')
+        | FileFact _ -> not (List.exists (fun f -> fact_eq_file_fact f) pre')
         | _ -> true end) post in
       Some (post, pre)
   with

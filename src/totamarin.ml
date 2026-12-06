@@ -120,7 +120,7 @@ let translate_fact ?(num = 0) namespace (f : Syntax.fact) =
   | Syntax.FileFact (p, d) ->
       let p, fs1, num = translate_expr2 ~num p in
       let d, fs2, num = translate_expr2 ~num d in
-      FileFact (namespace, p, d), fs1 @ fs2, [ p ], num
+      FileFact (namespace, Param, p, d), fs1 @ fs2, [ p ], num
   | Syntax.ProcessFact _ -> assert false
 ;;
 
@@ -819,6 +819,7 @@ and translate_guarded_cmd mo st funs syscalls attacks scope syscall pol (vl, fl,
 
 
 let translate_process
+    ?(num = ref 0) (* shared by the processes of one Init rule, which binds their constants *)
     { Context.proc_pid = k
     ; Context.proc_name = s
     ; Context.proc_type = proc_type
@@ -835,85 +836,70 @@ let translate_process
   let namespace = String.capitalize_ascii (s ^ if k = 0 then "" else string_of_int k) in
   (* this must be unique *)
   (* let t = add_comment t ("- Process name: " ^ namespace) in  *)
-  let mo = initial_model ~namespace ~typ:proc_type in
-  let st = mo.model_init_state in
-  (* installed channels: *)
-
-  (* initialize file system *)
-  let mo, st =
-    List.fold_left
-      (fun (mo, st) (path, ty, e) ->
-         (* let path = (mk_dir eng fsys path) in *)
-         let st_f = next_state st None in
-         let mo = add_state mo st_f in
-         let e, gv, _ = translate_expr2 e in
-         let path, _gv', _ = translate_expr2 path in
-         (* let name = mk_fact_name  namespace^ replace_string '/' !separator path in  *)
-         let mo =
-           add_transition
-             mo
-             { transition_id = List.length mo.model_transitions
-             ; transition_namespace = mo.model_name
-             ; transition_name = "init_filesys"
-             ; transition_from = st
-             ; transition_to = st_f
-             ; transition_pre = gv
-             ; transition_post =
-                 ([ FileFact (namespace, path, e) ]
-                  @ List.map
-                      (fun (_, _, scall) ->
-                         AccessFact (mo.model_name, Param, path, Some scall))
-                      (List.filter
-                         (fun (pty, tyl, _) ->
-                            pty = proc_type && List.exists (fun s -> s = ty) tyl)
-                         pol.Context.pol_access)
-                  @
-                  if
-                    List.exists
-                      (fun (pty, tyl) ->
-                         pty = proc_type && List.exists (fun s -> s = ty) tyl)
-                      pol.Context.pol_access_all
-                  then [ AccessFact (mo.model_name, Param, path, None) ]
-                  else [])
-             ; transition_action = Some [ActionReturn Unit]
-             ; transition_state_transition =
-                 mk_state_transition_from_action (ActionReturn Unit) st.state_vars
-             ; transition_label = []
-             ; transition_is_loop_back = false
-             }
-         in
-         mo, st_f)
-      (mo, st)
-      fls
+  (* The process starts at index 0 with its variables set to their initial values, and the
+     Init rule provides its files and their access facts (translation.tex, Initialization Rules).
+     Initialization is not an edge, so compression never merges it with the main function. *)
+  (* The variables of different constants must differ in the Init rule: thread [num]. *)
+  let translate e =
+    let e, gv, n = translate_expr2 ~num:!num e in
+    num := n;
+    e, gv
   in
-
-  (* initialize memory *)
-  let mo, st =
+  (* files *)
+  let files_gv, files_post =
+    List.split
+    @@ List.map
+         (fun (path, ty, e) ->
+            let e, gv = translate e in
+            let path, gv' = translate path in
+            let access =
+              List.map
+                (fun (_, _, scall) -> AccessFact (namespace, Param, path, Some scall))
+                (List.filter
+                   (fun (pty, tyl, _) -> pty = proc_type && List.exists (fun s -> s = ty) tyl)
+                   pol.Context.pol_access)
+              @
+              if List.exists
+                   (fun (pty, tyl) -> pty = proc_type && List.exists (fun s -> s = ty) tyl)
+                   pol.Context.pol_access_all
+              then [ AccessFact (namespace, Param, path, None) ]
+              else []
+            in
+            gv @ gv', FileFact (namespace, Param, path, e) :: access)
+         fls
+  in
+  (* variables: as the former init_mem edges, each pushes its value on the tops, and may refer
+     to the variables before it (TopVar i, the i-th of the tops at that point) *)
+  let rec subst_tops tops = function
+    | TopVar i -> List.nth tops i
+    | Apply (f, el) -> Apply (f, List.map (subst_tops tops) el)
+    | List el -> List (List.map (subst_tops tops) el)
+    | AddOne e -> AddOne (subst_tops tops e)
+    | FVar e -> FVar (subst_tops tops e)
+    | e -> e
+  in
+  let desc, vars_gv =
     List.fold_left
-      (fun (mo, st) (_x, e) ->
-         let st_f = next_state ~shift_top:1 st None in
-         let mo = add_state mo st_f in
-         let e, gv, _ = translate_expr2 e in
-         let mo =
-           add_transition
-             mo
-             { transition_id = List.length mo.model_transitions
-             ; transition_namespace = mo.model_name
-             ; transition_name = "init_mem"
-             ; transition_from = st
-             ; transition_to = st_f
-             ; transition_pre = gv
-             ; transition_post = []
-             ; transition_action = Some [ActionLetTop [e]]
-             ; transition_state_transition =
-                 mk_state_transition_from_action (ActionLetTop [ e ]) st.state_vars
-             ; transition_label = []
-             ; transition_is_loop_back = false
-             }
-         in
-         mo, st_f)
-      (mo, st)
+      (fun (desc, gvs) (_x, e) ->
+         let e, gv = translate e in
+         { desc with tops = subst_tops desc.tops e :: desc.tops }, gvs @ gv)
+      (empty_state_desc, [])
       (List.rev vars)
+  in
+  let dedup l = List.rev @@ List.fold_left (fun l x -> if List.mem x l then l else x :: l) [] l in
+  let mo = initial_model ~namespace ~typ:proc_type in
+  let st =
+    { mo.model_init_state with
+      state_vars = { meta = 0; loc = 0; top = List.length desc.tops } }
+  in
+  let mo =
+    { mo with
+      model_states = [ st ]
+    ; model_init_state = st
+    ; model_init_desc = desc
+    ; model_init_pre = dedup (List.concat files_gv @ vars_gv)
+    ; model_init_post = List.concat files_post
+    }
   in
   (* translate the main function *)
   let mo, _st = translate_cmd mo st fns syscalls attacks None ~syscall:None pol m in
@@ -1107,14 +1093,58 @@ let translate_sys
   in
 
   let add_model_inits n_opt t models =
-    let pre =
-      match n_opt with
-      | None -> []
-      | Some _ -> [ FreshFact' Param ]
+    (* The parameter of the processes: 'rab' for the initial system, the fresh param for a
+       generator.  The initial values, files and access facts of a process refer to it. *)
+    let rec subst_param = function
+      | Param -> param_expr n_opt
+      | Apply (f, el) -> Apply (f, List.map subst_param el)
+      | List el -> List (List.map subst_param el)
+      | AddOne e -> AddOne (subst_param e)
+      | FVar e -> FVar (subst_param e)
+      | e -> e
     in
-    (* The rule of the initial system has no premise, so the Init restriction makes it fire
-       at most once.  The rule of a generator needs no Init: it consumes Fr(param), and each
-       fresh value is created at most once, so it fires at most once for each param. *)
+    let subst_fact = function  (* the kinds of facts of model_init_pre and model_init_post *)
+      | ConstantFact (e1, e2) -> ConstantFact (subst_param e1, subst_param e2)
+      | FileFact (nsp, param, path, e) ->
+        FileFact (nsp, subst_param param, subst_param path, subst_param e)
+      | AccessFact (nsp, param, path, sc) -> AccessFact (nsp, subst_param param, subst_param path, sc)
+      | _ -> assert false
+    in
+    (* The premises are the constants that the initial values and files use, and, for a
+       generator, the fresh parameter.  One premise per constant: when two expressions use the
+       same constant, the variable of the first premise replaces the variable of the second. *)
+    let consts, renaming =
+      List.fold_left
+        (fun (consts, renaming) f ->
+           match f with
+           | ConstantFact (k, Var v) ->
+               (match List.assoc_opt k consts with
+                | Some v' when v' <> v -> consts, (v, v') :: renaming
+                | Some _ -> consts, renaming
+                | None -> consts @ [ k, v ], renaming)
+           | _ -> assert false)
+        ([], [])
+        (List.concat_map (fun m -> List.map subst_fact m.model_init_pre) models)
+    in
+    let rec rename = function
+      | Var v -> Var (Option.value (List.assoc_opt v renaming) ~default:v)
+      | Apply (f, el) -> Apply (f, List.map rename el)
+      | List el -> List (List.map rename el)
+      | AddOne e -> AddOne (rename e)
+      | FVar e -> FVar (rename e)
+      | e -> e
+    in
+    let subst_param e = rename (subst_param e) in
+    let subst_fact f = match subst_fact f with
+      | ConstantFact (e1, e2) -> ConstantFact (rename e1, rename e2)
+      | FileFact (nsp, param, path, e) -> FileFact (nsp, rename param, rename path, rename e)
+      | AccessFact (nsp, param, path, sc) -> AccessFact (nsp, rename param, rename path, sc)
+      | _ -> assert false
+    in
+    let consts = List.map (fun (k, v) -> ConstantFact (k, Var v)) consts in
+    (* The Init restriction makes the rule of the initial system fire at most once.  The rule
+       of a generator needs no Init: it consumes Fr(param), and each fresh value is created at
+       most once, so it fires at most once for each param. *)
     let label =
       match n_opt with
       | None -> [ InitFact [ String (system n_opt) ] ]
@@ -1125,31 +1155,53 @@ let translate_sys
       | None -> Some !fresh_string (* rab *)
       | Some _ -> None
     in
+    let access_gen = AccessGenFact (!![system n_opt; ""] (* systemn_ *), param_expr n_opt) in
+    let states_files =
+      List.map
+        (fun m ->
+           let st = m.model_init_state in
+           let desc = map_state_desc subst_param m.model_init_desc in
+           if !Config.tag_transition
+           then
+             mk_state_fact ?param:param_string st desc (Some (mk_transition_expr `Initial))
+           else mk_state_fact ?param:param_string st desc None)
+        models
+      @ List.concat_map (fun m -> List.map subst_fact m.model_init_post) models
+    in
     let t = add_comment t ("Add model inits: "
                            ^ String.concat "," (List.map (fun m -> m.model_name) models))
     in
-    add_rule
-      t
-      { name = !!["Init" ; system n_opt] (* Init_systemn *)
-      ; role = system n_opt
-      ; pre
-      ; label
-      ; post =
-          AccessGenFact (!![system n_opt; ""] (* systemn_ *)
-                        , param_expr n_opt)
-          :: List.map
-            (fun m ->
-               let st = m.model_init_state in
-               if !Config.tag_transition
-               then
-                 mk_state_fact
-                   ?param:param_string
-                   st
-                   empty_state_desc
-                   (Some (mk_transition_expr `Initial))
-               else mk_state_fact ?param:param_string st empty_state_desc None)
-            models
-      }
+    let rec has_param = function
+      | Param -> true
+      | Apply (_, el) | List el -> List.exists has_param el
+      | AddOne e | FVar e -> has_param e
+      | _ -> false
+    in
+    match n_opt with
+    | Some _ when List.exists (function ConstantFact (k, _) -> has_param k | _ -> false) consts ->
+        (* A rule cannot consume Fr(param) and also read a constant indexed by param: Tamarin
+           assumes that a fresh value occurs in no earlier fact, so such a rule never fires.
+           The generator therefore takes two rules.  The first consumes Fr(param) and leaves
+           Started_systemn(param); the second consumes it, reads the constants, and creates
+           the processes.  Started is linear, so the second fires at most once for each param. *)
+        let started = Fact ("Started", system n_opt, []) in
+        let t =
+          add_rule t
+            { name = !!["Init"; system n_opt]; role = system n_opt
+            ; pre = [ FreshFact' Param ]; label; post = [ access_gen; started ] }
+        in
+        add_rule t
+          { name = !!["Init"; system n_opt; "Start"]; role = system n_opt
+          ; pre = started :: consts; label = []; post = states_files }
+    | _ ->
+        add_rule
+          t
+          { name = !!["Init" ; system n_opt] (* Init_systemn *)
+          ; role = system n_opt
+          ; pre = (match n_opt with None -> [] | Some _ -> [ FreshFact' Param ]) @ consts
+          ; label
+          ; post = access_gen :: states_files
+          }
   in
 
   let get_access_control proc param :
@@ -1253,9 +1305,10 @@ let translate_sys
   in
 
   let translate_processes n_opt procs t =
+    let num = ref 0 in
     let models =
       List.map (fun p ->
-          translate_process p def.Context.def_ext_syscall def.Context.def_ext_attack pol) procs
+          translate_process ~num p def.Context.def_ext_syscall def.Context.def_ext_attack pol) procs
     in
     let t = add_model_inits n_opt t models in
     let t = add_access_control n_opt t @@ get_access_control procs (param_expr n_opt) in

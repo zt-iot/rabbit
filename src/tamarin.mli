@@ -86,7 +86,7 @@ type fact =
   | NeqFact of expr * expr
   | AccessFact of string * expr * expr * string option
   | AttackFact of string * expr
-  | FileFact of string * expr * expr
+  | FileFact of string * expr (* param *) * expr * expr
   | InitFact of expr list
   | LoopFact of string * Mindex.t * int
   | TransitionFact of string * string * expr * expr
@@ -151,7 +151,12 @@ type model =
   ; model_states : state list
   ; model_transitions : transition list
   ; model_init_rules : rule list
-  ; model_init_state : state (** [state_index = Mindex.zero && state_vars = { meta= 0; loc =0; top =0 }] *)
+  ; model_init_state : state (** [state_index = Mindex.zero && state_vars = { meta= 0; loc =0; top =n }] *)
+  ; model_init_desc : state_desc
+      (** the initial values of the variables at [model_init_state], set by the Init rule;
+          [n] is the number of its [tops] *)
+  ; model_init_pre : fact list (** the facts the Init rule needs for them (constants) *)
+  ; model_init_post : fact list (** the facts the Init rule provides (files, their access) *)
   ; model_transition_id_max : int
   ; model_type : string
   }

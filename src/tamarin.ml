@@ -159,7 +159,7 @@ type fact =
   | NeqFact of expr * expr
   | AccessFact of string * expr * expr * string option
   | AttackFact of string * expr
-  | FileFact of string * expr * expr
+  | FileFact of string * expr (* param *) * expr * expr
   | InitFact of expr list
   | LoopFact of
       string (* namespace *)
@@ -265,9 +265,9 @@ let compile_fact (f : fact) : fact' =
       ; args = [ String attack; target ]
       ; config = config_persist
       }
-  | FileFact (nsp, path, e) ->
+  | FileFact (nsp, param, path, e) ->
       { name = "File" ^ !separator ^ nsp
-      ; args = [ Param; path; e ]
+      ; args = [ param; path; e ]
       ; config = config_linear
       }
   | InitFact el -> { name = "Init" ^ !separator; args = el; config = config_linear }
@@ -275,7 +275,7 @@ let compile_fact (f : fact) : fact' =
       { name =
           ("Loop"
            ^ !separator
-           ^ if b = 0 then "Start" else if b = 1 then "Back" else "Finish")
+           ^ if b = 0 then "In" else if b = 1 then "Back" else "Out")  (* Loop_in, _back, _out of the paper *)
       ; args = [ List [ String nsp; Param ]; String (Mindex.to_string tid) ]
       ; config = config_linear
       }
@@ -441,6 +441,10 @@ type model =
   ; model_transitions : transition list
   ; model_init_rules : rule list
   ; model_init_state : state
+  ; model_init_desc : state_desc
+      (* the initial values of the variables at model_init_state, set by the Init rule *)
+  ; model_init_pre : fact list (* the facts the Init rule needs for them (constants) *)
+  ; model_init_post : fact list (* the facts the Init rule provides (files, their access) *)
   ; model_transition_id_max : int
   ; model_type : string
   }
@@ -469,6 +473,9 @@ let initial_model ~namespace ~typ =
   ; model_type = typ
   ; model_init_rules = []
   ; model_init_state = st
+  ; model_init_desc = empty_state_desc
+  ; model_init_pre = []
+  ; model_init_post = []
   ; model_transition_id_max = 0
   }
 ;;
@@ -494,6 +501,9 @@ let _initial_attacker_model ~namespace ~typ =
             }
         ]
     ; model_init_state = st
+    ; model_init_desc = empty_state_desc
+    ; model_init_pre = []
+    ; model_init_post = []
     ; model_transition_id_max = 0
     }
   , st )
@@ -884,14 +894,14 @@ let print_tamarin
        ^ !separator
        ^ "Back(x, p) @i ==> Ex #j. Loop"
        ^ !separator
-       ^ "Start(x, p) @j & j < i\"\n\n"
+       ^ "In(x, p) @j & j < i\"\n\n"
        ^ "lemma AlwaysStartsWhenEnds"
        ^ !separator
        ^ "[reuse,use_induction]:\n      \"All x p #i. Loop"
        ^ !separator
-       ^ "Finish(x, p) @i ==> Ex #j. Loop"
+       ^ "Out(x, p) @i ==> Ex #j. Loop"
        ^ !separator
-       ^ "Start(x, p) @j & j < i\"\n\n"
+       ^ "In(x, p) @j & j < i\"\n\n"
        ^ "lemma TransitionOnce"
        ^ !separator
        ^ "[reuse,use_induction]:\n      \"All x p %i #j #k . Transition"
