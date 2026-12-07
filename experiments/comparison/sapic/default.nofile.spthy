@@ -1,7 +1,8 @@
 // SAPIC+ model of the Cam-Image system without the file system; the Rabbit model of the same
 // system is rabbit/default.nofile.rab.  From examples/fmcad2025/default_sapicp.spthy, without
 // the builtin natural-numbers, which the model does not use and which Tamarin's ProVerif
-// export (-m=proverif) does not support.
+// export (-m=proverif) does not support, and with the loop of Client choosing at the start of
+// each round, not at its end, whether to run the body or to exit.
 
 theory rabbit
 
@@ -24,28 +25,20 @@ let Client(rpc:channel, udp) =
     out (rpc, 'req');
     in (rpc, 'ack');
     event Connected ();
-    !( // loop body
-
-        in(loop_start, '0'); // consume a fuel
-
-        new image; // take a photo
-        out(image); // eavesdrop image
-        out(rpc, <'invoke', <'sign_image', image> >); //invoke sign_image
-
-        in (rpc, <'return', sig>); // get return value
-
-        out(sig); // eavesdrop signature
-
-        event ImgSend(image); // tag event
-
-        out(<udp,  <'store', <sig, image> > >); // send the signed image to the public channel
-
-        ( // nondeterministically choose whether or not to end the loop:
-            new tmp:channel;
-            out(tmp, '0');
-            ((in(tmp, '0'); out(loop_start, '0')) | (in(tmp, '0'); out(loop_end, '0')))
-        )
-    )
+    // A loop round chooses at its start whether to run the body or to exit, as in the encoding
+    // νl.νe.(!l().νx.(x̄() | x().c₁.l̄() | x().ē()) | l̄().e().c₂).
+    !( in(loop_start, '0'); // consume a fuel
+       new tmp:channel; out(tmp, '0'); // nondeterministic choice: body or exit
+       ( (in(tmp, '0');
+          new image; // take a photo
+          out(image); // eavesdrop image
+          out(rpc, <'invoke', <'sign_image', image> >); // invoke sign_image
+          in(rpc, <'return', sig>); // get return value
+          out(sig); // eavesdrop signature
+          event ImgSend(image); // tag event
+          out(<udp, <'store', <sig, image> > >); // send the signed image to the public channel
+          out(loop_start, '0')) // next round
+       | (in(tmp, '0'); out(loop_end, '0')) ) ) // exit the loop
     |
     ( // main control
         out(loop_start, '0'); // initiate the above loop
