@@ -32,19 +32,38 @@ let rec translate_expr_for_eqn (e : Syntax.expr) : expr =
   | Syntax.Channel (c, Some e) -> expr_pair (String c) (translate_expr_for_eqn e)
 ;;
 
-(* Constants in [e] are extracted as facts
+(* The global constants, set by translate_sys.  A defined constant is inlined: [n] becomes
+   its definition, and [n<i>] the definition of [n<p>] with [i] for [p].  A fresh constant is
+   a private function symbol [!const_prefix ^ n]: [n] becomes [n()], and [n<i>] becomes
+   [n(i)]. *)
+let const_defs : (Name.ident * Syntax.expr option) list ref = ref []
+let param_const_defs : (Name.ident * (Name.ident * Syntax.expr) option) list ref = ref []
+let const_prefix = ref ""
 
-   - If fresh:   ConstantFact (String id, Var id)
-   - If with a definition e:  ConstantFact (List [String id, <e>], Var id_num)
-*)
+let rec subst_param i = function
+  | Param -> i
+  | Apply (f, el) -> Apply (f, List.map (subst_param i) el)
+  | List el -> List (List.map (subst_param i) el)
+  | AddOne e -> AddOne (subst_param i e)
+  | FVar e -> FVar (subst_param i e)
+  | e -> e
+
+(* The facts of the result are always empty: constants are terms. *)
 let rec translate_expr2 ?(num = 0) e : expr * fact list * int =
   match e.Location.data with
   | Syntax.ExtConst s -> Apply (s, []), [], num
-  | Syntax.Const (s, None) -> Var s, [ ConstantFact (String s, Var s) ], num
-  | Syntax.Const (cid, Some e) ->
-      let var_name = cid ^ !separator ^ string_of_int num in
-      let e', fs, num = translate_expr2 ~num:(num + 1) e in
-      Var var_name, ConstantFact (expr_pair (String cid) e', Var var_name) :: fs, num
+  | Syntax.Const (s, None) ->
+      (match List.assoc s !const_defs with
+       | Some e -> translate_expr2 ~num e
+       | None -> Apply (!const_prefix ^ s, []), [], num)
+  | Syntax.Const (cid, Some i) ->
+      let i', fs, num = translate_expr2 ~num i in
+      (match List.assoc cid !param_const_defs with
+       | Some (_p, e) ->
+           (* the parameter p of the definition is translated to Param *)
+           let e', fs', num = translate_expr2 ~num e in
+           subst_param i' e', fs @ fs', num
+       | None -> Apply (!const_prefix ^ cid, [ i' ]), fs, num)
   | Syntax.Variable (_v, Top i) -> TopVar i, [], num
   | Syntax.Variable (_v, Loc i) -> LocVar i, [], num
   | Syntax.Variable (_v, Meta i) -> MetaVar i, [], num
@@ -819,7 +838,6 @@ and translate_guarded_cmd mo st funs syscalls attacks scope syscall pol (vl, fl,
 
 
 let translate_process
-    ?(num = ref 0) (* shared by the processes of one Init rule, which binds their constants *)
     { Context.proc_pid = k
     ; Context.proc_name = s
     ; Context.proc_type = proc_type
@@ -839,19 +857,13 @@ let translate_process
   (* The process starts at index 0 with its variables set to their initial values, and the
      Init rule provides its files and their access facts (translation.tex, Initialization Rules).
      Initialization is not an edge, so compression never merges it with the main function. *)
-  (* The variables of different constants must differ in the Init rule: thread [num]. *)
-  let translate e =
-    let e, gv, n = translate_expr2 ~num:!num e in
-    num := n;
-    e, gv
-  in
+  let translate e = let e, _, _ = translate_expr2 e in e in
   (* files *)
-  let files_gv, files_post =
-    List.split
-    @@ List.map
+  let files_post =
+    List.map
          (fun (path, ty, e) ->
-            let e, gv = translate e in
-            let path, gv' = translate path in
+            let e = translate e in
+            let path = translate path in
             let access =
               List.map
                 (fun (_, _, scall) -> AccessFact (namespace, Param, path, Some scall))
@@ -865,7 +877,7 @@ let translate_process
               then [ AccessFact (namespace, Param, path, None) ]
               else []
             in
-            gv @ gv', FileFact (namespace, Param, path, e) :: access)
+            FileFact (namespace, Param, path, e) :: access)
          fls
   in
   (* variables: as the former init_mem edges, each pushes its value on the tops, and may refer
@@ -878,15 +890,12 @@ let translate_process
     | FVar e -> FVar (subst_tops tops e)
     | e -> e
   in
-  let desc, vars_gv =
+  let desc =
     List.fold_left
-      (fun (desc, gvs) (_x, e) ->
-         let e, gv = translate e in
-         { desc with tops = subst_tops desc.tops e :: desc.tops }, gvs @ gv)
-      (empty_state_desc, [])
+      (fun desc (_x, e) -> { desc with tops = subst_tops desc.tops (translate e) :: desc.tops })
+      empty_state_desc
       (List.rev vars)
   in
-  let dedup l = List.rev @@ List.fold_left (fun l x -> if List.mem x l then l else x :: l) [] l in
   let mo = initial_model ~namespace ~typ:proc_type in
   let st =
     { mo.model_init_state with
@@ -897,7 +906,6 @@ let translate_process
       model_states = [ st ]
     ; model_init_state = st
     ; model_init_desc = desc
-    ; model_init_pre = dedup (List.concat files_gv @ vars_gv)
     ; model_init_post = List.concat files_post
     }
   in
@@ -941,104 +949,6 @@ let translate_lemma l =
 let translate_lemmas t lemmas =
   List.fold_left (fun t l -> add_lemma t @@ translate_lemma l) t lemmas
 
-(* global constants
-
-   const fresh v:
-
-     rule Const_v :
-       [ Fr(v) ] -- [ Init_('rab_Const_v'),
-                      Init_(<'rab_Const_v', v>),  <-------------- XXX Is this required?
-                      !Const_('rab_v', v)]      ->  [!Const_('rab_v', v)]
-
-   const v = e, when gv is the variable used in e
-
-     rule Const_v :
-       [!Const_('rab_gv', gv)] -- [!Const_('rab_v', e)] -> [!Const_('rab_v', e)]
-
-
-   global constants with parameters
-
-   const fresh v<>:
-
-     rule Const_v :
-       [ Fr(v) ] -- [ Init_(<'rab_v', param>),
-                      !Const_(<'rab_v', param>, v)]  ->  [!Const_(<'rab_v', param>, v)]
-
-   const v<p> = e, when gv is the variable used in e
-
-     rule Const_v :
-       [!Const_(<'rab_v', param>, gv_0)] -- [Init_(<'rab_v', param>),
-                                             !Const_(<'rab_v', param>, e]
-       ->  [!Const_(<'rab_v', param>, e)]
-*)
-let translate_global_constant ~sep t v = function
-  | Either.Left None ->
-      (* no parameter, when v is fresh *)
-      let name = "Const" ^ sep ^ v in
-      let const = ConstantFact (String v, Var v) in
-      let t = add_comment t @@ Printf.sprintf "const fresh %s" v in
-      add_rule
-        t
-        { name
-        ; role = ""
-        ; pre = [ FreshFact' (Var v) ]
-        ; label =
-            [ InitFact [ String name ]
-            ; const
-            ]
-        ; post = [ const ]
-        }
-  | Left (Some e) ->
-      (* no parameter, when v is defined *)
-      let e, gv, _ = translate_expr2 e in
-      let const = ConstantFact (String v, e) in
-      let t = add_comment t @@ Printf.sprintf "const %s = %s" v (Tamarin.print_expr e) in
-      add_rule
-        t
-        { name = "Const" ^ sep ^ v
-        ; role = ""
-        ; pre = gv
-        ; label = [ const ] (* XXX It must be InitFact *)
-        ; post = [ const ]
-        }
-  | Right None ->
-      (* w/ parameter, when v is fresh *)
-      let const = ConstantFact (List [String v; Param], Var v) in
-      let t = add_comment t @@ Printf.sprintf "const fresh %s<>" v in
-      add_rule
-        t
-        { name = "Const" ^ sep ^ v
-        ; role = ""
-        ; pre = [ FreshFact' (Var v) ]
-        ; label = [ InitFact [ List [String v; Param] ]; const ]
-        ; post = [ const ]
-        }
-  | Right (Some (p, e)) ->
-      (* w/ parameter, when v is defined *)
-      let e, gv, _ = translate_expr2 e in
-      let const = ConstantFact (List [String v; Param], e) in
-      let t = add_comment t @@ Printf.sprintf "const fresh %s<%s> = %s" v p (Tamarin.print_expr e) in
-      add_rule
-        t
-        { name = "Const" ^ sep ^ v
-        ; role = ""
-        ; pre = gv
-        ; label = [ InitFact [ List [String v; Param] ]; const ]
-        ; post = [ const ]
-        }
-
-let translate_global_constants ~sep t def =
-  let t = add_comment t "Constants:" in
-  let t =
-    List.fold_left (fun t (v, eo) -> translate_global_constant ~sep t v (Left eo))
-      t (List.rev def.Context.def_const)
-  in
-  let t =
-    List.fold_left (fun t (v, veo) -> translate_global_constant ~sep t v (Right veo))
-      t (List.rev def.Context.def_param_const)
-  in
-  t
-
 let translate_sys
     { Context.sys_ctx = ctx
     ; Context.sys_def = def
@@ -1077,8 +987,30 @@ let translate_sys
       t
       def.Context.def_ext_eq
   in
-  (* global constants *)
-  let t = translate_global_constants ~sep t def in
+  (* global constants: the fresh ones are private function symbols (see translate_expr2) *)
+  const_defs := def.Context.def_const;
+  param_const_defs := def.Context.def_param_const;
+  (const_prefix
+   := let names = List.map fst ctx.Context.ctx_ext_func @ ctx.Context.ctx_ext_const in
+      (* the variable !fresh_ident of the access rules would read as a constant of that name *)
+      let consts = List.map fst def.Context.def_const @ List.map fst def.Context.def_param_const in
+      let rec f s =
+        if List.exists (fun u -> String.starts_with ~prefix:s u) names
+           || List.exists (fun c -> s ^ c = !fresh_ident) consts
+        then f (s ^ "_")
+        else s
+      in
+      f ("rab" ^ sep));
+  let t =
+    List.fold_left
+      (fun t (v, eo) -> if eo = None then add_private_fun t (!const_prefix ^ v, 0) else t)
+      t (List.rev def.Context.def_const)
+  in
+  let t =
+    List.fold_left
+      (fun t (v, eo) -> if eo = None then add_private_fun t (!const_prefix ^ v, 1) else t)
+      t (List.rev def.Context.def_param_const)
+  in
 
   let param_expr n_opt =
     match n_opt with
@@ -1095,53 +1027,13 @@ let translate_sys
   let add_model_inits n_opt t models =
     (* The parameter of the processes: 'rab' for the initial system, the fresh param for a
        generator.  The initial values, files and access facts of a process refer to it. *)
-    let rec subst_param = function
-      | Param -> param_expr n_opt
-      | Apply (f, el) -> Apply (f, List.map subst_param el)
-      | List el -> List (List.map subst_param el)
-      | AddOne e -> AddOne (subst_param e)
-      | FVar e -> FVar (subst_param e)
-      | e -> e
-    in
-    let subst_fact = function  (* the kinds of facts of model_init_pre and model_init_post *)
-      | ConstantFact (e1, e2) -> ConstantFact (subst_param e1, subst_param e2)
+    let subst_param = subst_param (param_expr n_opt) in
+    let subst_fact = function  (* the kinds of facts of model_init_post *)
       | FileFact (nsp, param, path, e) ->
         FileFact (nsp, subst_param param, subst_param path, subst_param e)
       | AccessFact (nsp, param, path, sc) -> AccessFact (nsp, subst_param param, subst_param path, sc)
       | _ -> assert false
     in
-    (* The premises are the constants that the initial values and files use, and, for a
-       generator, the fresh parameter.  One premise per constant: when two expressions use the
-       same constant, the variable of the first premise replaces the variable of the second. *)
-    let consts, renaming =
-      List.fold_left
-        (fun (consts, renaming) f ->
-           match f with
-           | ConstantFact (k, Var v) ->
-               (match List.assoc_opt k consts with
-                | Some v' when v' <> v -> consts, (v, v') :: renaming
-                | Some _ -> consts, renaming
-                | None -> consts @ [ k, v ], renaming)
-           | _ -> assert false)
-        ([], [])
-        (List.concat_map (fun m -> List.map subst_fact m.model_init_pre) models)
-    in
-    let rec rename = function
-      | Var v -> Var (Option.value (List.assoc_opt v renaming) ~default:v)
-      | Apply (f, el) -> Apply (f, List.map rename el)
-      | List el -> List (List.map rename el)
-      | AddOne e -> AddOne (rename e)
-      | FVar e -> FVar (rename e)
-      | e -> e
-    in
-    let subst_param e = rename (subst_param e) in
-    let subst_fact f = match subst_fact f with
-      | ConstantFact (e1, e2) -> ConstantFact (rename e1, rename e2)
-      | FileFact (nsp, param, path, e) -> FileFact (nsp, rename param, rename path, rename e)
-      | AccessFact (nsp, param, path, sc) -> AccessFact (nsp, rename param, rename path, sc)
-      | _ -> assert false
-    in
-    let consts = List.map (fun (k, v) -> ConstantFact (k, Var v)) consts in
     (* The Init restriction makes the rule of the initial system fire at most once.  The rule
        of a generator needs no Init: it consumes Fr(param), and each fresh value is created at
        most once, so it fires at most once for each param. *)
@@ -1171,37 +1063,14 @@ let translate_sys
     let t = add_comment t ("Add model inits: "
                            ^ String.concat "," (List.map (fun m -> m.model_name) models))
     in
-    let rec has_param = function
-      | Param -> true
-      | Apply (_, el) | List el -> List.exists has_param el
-      | AddOne e | FVar e -> has_param e
-      | _ -> false
-    in
-    match n_opt with
-    | Some _ when List.exists (function ConstantFact (k, _) -> has_param k | _ -> false) consts ->
-        (* A rule cannot consume Fr(param) and also read a constant indexed by param: Tamarin
-           assumes that a fresh value occurs in no earlier fact, so such a rule never fires.
-           The generator therefore takes two rules.  The first consumes Fr(param) and leaves
-           Started_systemn(param); the second consumes it, reads the constants, and creates
-           the processes.  Started is linear, so the second fires at most once for each param. *)
-        let started = Fact ("Started", system n_opt, []) in
-        let t =
-          add_rule t
-            { name = !!["Init"; system n_opt]; role = system n_opt
-            ; pre = [ FreshFact' Param ]; label; post = [ access_gen; started ] }
-        in
-        add_rule t
-          { name = !!["Init"; system n_opt; "Start"]; role = system n_opt
-          ; pre = started :: consts; label = []; post = states_files }
-    | _ ->
-        add_rule
-          t
-          { name = !!["Init" ; system n_opt] (* Init_systemn *)
-          ; role = system n_opt
-          ; pre = (match n_opt with None -> [] | Some _ -> [ FreshFact' Param ]) @ consts
-          ; label
-          ; post = access_gen :: states_files
-          }
+    add_rule
+      t
+      { name = !!["Init" ; system n_opt] (* Init_systemn *)
+      ; role = system n_opt
+      ; pre = (match n_opt with None -> [] | Some _ -> [ FreshFact' Param ])
+      ; label
+      ; post = access_gen :: states_files
+      }
   in
 
   let get_access_control proc param :
@@ -1305,10 +1174,9 @@ let translate_sys
   in
 
   let translate_processes n_opt procs t =
-    let num = ref 0 in
     let models =
       List.map (fun p ->
-          translate_process ~num p def.Context.def_ext_syscall def.Context.def_ext_attack pol) procs
+          translate_process p def.Context.def_ext_syscall def.Context.def_ext_attack pol) procs
     in
     let t = add_model_inits n_opt t models in
     let t = add_access_control n_opt t @@ get_access_control procs (param_expr n_opt) in

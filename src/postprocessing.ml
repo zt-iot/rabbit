@@ -68,7 +68,6 @@ let rec expr_unify_vars e =
 let fact_rec_on_expr f (p : expr -> expr) =
   match f with
   | Fact (fid, nsp, el) -> Fact (fid, nsp, List.map p el)
-  | ConstantFact (e1, e2) -> ConstantFact (p e1, p e2)
   | GlobalFact (fid, el) -> GlobalFact (fid, List.map p el)
   | ChannelFact (fid, ch, el) -> ChannelFact (fid, p ch, List.map p el)
   | PathFact (fid, nsp, path, el) ->  PathFact (fid, nsp, p path, List.map p el)

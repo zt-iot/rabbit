@@ -40,6 +40,7 @@ type equations = (expr * expr) list
 
 type signature =
   { functions : functions
+  ; private_functions : functions (** the global constants *)
   ; equations : equations
   }
 
@@ -77,7 +78,6 @@ type state =
 
 type fact =
   | Fact of string * string * expr list
-  | ConstantFact of expr * expr
   | GlobalFact of string * expr list
   | ChannelFact of string * expr * expr list
   | PathFact of string * string * expr * expr list
@@ -155,7 +155,6 @@ type model =
   ; model_init_desc : state_desc
       (** the initial values of the variables at [model_init_state], set by the Init rule;
           [n] is the number of its [tops] *)
-  ; model_init_pre : fact list (** the facts the Init rule needs for them (constants) *)
   ; model_init_post : fact list (** the facts the Init rule provides (files, their access) *)
   ; model_transition_id_max : int
   ; model_type : string
@@ -193,6 +192,9 @@ val empty_tamarin : tamarin
 
 (** Add external function with arity *)
 val add_fun : tamarin -> string * int -> tamarin
+
+(** Add a private function with arity *)
+val add_private_fun : tamarin -> string * int -> tamarin
 
 (** Add external constant as a nullary funciton *)
 val add_const : tamarin -> string -> tamarin

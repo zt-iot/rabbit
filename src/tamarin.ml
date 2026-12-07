@@ -111,10 +111,11 @@ type equations = (expr * expr) list
 
 type signature =
   { functions : functions
+  ; private_functions : functions (* the global constants *)
   ; equations : equations
   }
 
-let empty_signature = { functions = []; equations = [] }
+let empty_signature = { functions = []; private_functions = []; equations = [] }
 
 type rule_config =
   { is_persist : bool
@@ -150,7 +151,6 @@ type state_desc =
 
 type fact =
   | Fact of string (* fact name *) * string (* name space*) * expr list
-  | ConstantFact of expr * expr
   | GlobalFact of string * expr list
   | ChannelFact of string * expr * expr list
   | PathFact of string * string (* namespace *) * expr (* path *) * expr list
@@ -192,7 +192,6 @@ let global_fact_collect_vars f =
         (fun vl v -> if List.exists (fun w -> w = v) vl then vl else v :: vl)
         []
         (List.fold_left (fun vl e -> expr_collect_vars e @ vl) [] el)
-  | ConstantFact (e1, e2) -> expr_collect_vars e1 @ expr_collect_vars e2
   | _ -> assert false
 ;;
 
@@ -243,8 +242,6 @@ let compile_fact (f : fact) : fact' =
       ; args = Param :: el
       ; config = config_linear
       }
-  | ConstantFact (e1, e2) ->
-      { name = "Const" ^ !separator; args = [ e1; e2 ]; config = config_persist }
   | GlobalFact (fid, el) ->
       { name = mk_my_fact_name fid; args = el; config = config_linear }
   | ChannelFact (fid, ch, el) ->
@@ -443,7 +440,6 @@ type model =
   ; model_init_state : state
   ; model_init_desc : state_desc
       (* the initial values of the variables at model_init_state, set by the Init rule *)
-  ; model_init_pre : fact list (* the facts the Init rule needs for them (constants) *)
   ; model_init_post : fact list (* the facts the Init rule provides (files, their access) *)
   ; model_transition_id_max : int
   ; model_type : string
@@ -474,7 +470,6 @@ let initial_model ~namespace ~typ =
   ; model_init_rules = []
   ; model_init_state = st
   ; model_init_desc = empty_state_desc
-  ; model_init_pre = []
   ; model_init_post = []
   ; model_transition_id_max = 0
   }
@@ -502,7 +497,6 @@ let _initial_attacker_model ~namespace ~typ =
         ]
     ; model_init_state = st
     ; model_init_desc = empty_state_desc
-    ; model_init_pre = []
     ; model_init_post = []
     ; model_transition_id_max = 0
     }
@@ -546,6 +540,14 @@ let add_fun tamarin f (* name * arity *) =
   { tamarin with signature }
 ;;
 
+let add_private_fun tamarin f (* name * arity *) =
+  let signature =
+    { tamarin.signature with
+      private_functions = f :: tamarin.signature.private_functions }
+  in
+  { tamarin with signature }
+;;
+
 let add_const tamarin c =
   let signature =
     { tamarin.signature with functions = (c, 0) :: tamarin.signature.functions }
@@ -570,10 +572,12 @@ let empty_tamarin : tamarin =
   { signature = empty_signature; models = []; rules = []; lemmas = [] }
 ;;
 
-let print_signature { functions = fns; equations = eqns } =
+let print_signature { functions = fns; private_functions = pfns; equations = eqns } =
   let print_functions fns =
-    (if List.length fns = 0 then "" else "functions: ")
-    ^ String.concat ", " (List.map (fun (f, ar) -> f ^ "/" ^ string_of_int ar) fns)
+    (if List.length fns + List.length pfns = 0 then "" else "functions: ")
+    ^ String.concat ", "
+        (List.map (fun (f, ar) -> f ^ "/" ^ string_of_int ar) fns
+         @ List.map (fun (f, ar) -> f ^ "/" ^ string_of_int ar ^ " [private]") pfns)
     ^ "\n"
   in
   let print_equations eqns =
@@ -864,7 +868,7 @@ let print_tamarin
   ^ print_comment "The signature of our model:\n\n"
   ^ print_signature si
   (* print initializing rules *)
-  ^ print_comment "Initializing the gloval constants and access policy rules:\n\n"
+  ^ print_comment "Initializing the access policy rules:\n\n"
   ^ String.concat "\n" (List.map (fun r -> print_rule r ~dev) (List.rev r_lst))
   (* print models  *)
   ^ String.concat
