@@ -115,6 +115,7 @@ let translate_system (used_idents, used_strings) s =
     else
       { t with models= List.map Postprocessing.move_eq_facts t.models }
   in
+  let t = { t with models= List.map Postprocessing.printing_layout t.models } in
   let tamarin = Tamarin.print_tamarin t ~dev:!Config.dev ~print_transition_label:!Config.tag_transition in
   match !ofile with
   | None ->

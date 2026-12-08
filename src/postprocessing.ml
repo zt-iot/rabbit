@@ -364,6 +364,27 @@ let m = make_variables_unique m in
 
 
 
+(* The order and the names in which the rules of a model are printed.  They do not
+   change the model, but Tamarin's proof search depends on both.  A process with initial data
+   (files or variables, set by the Init rule) starts with its first rule, the one from the initial
+   state, which is named init_<its name>; the other rules keep the order of model_transitions, and
+   a process without initial data is printed as it is.  This layout keeps the running times of the
+   evaluation (experiments/README.md). *)
+let printing_layout (m : model) : model =
+  if not (List.exists (function FileFact _ -> true | _ -> false) m.model_init_post
+          || m.model_init_desc.tops <> [])
+  then m
+  else
+    let init = m.model_init_state.state_index in
+    let first, others =
+      List.partition (fun tr -> tr.transition_from.state_index = init) m.model_transitions
+    in
+    { m with
+      model_transitions =
+        List.rev_map (fun tr -> { tr with transition_name = "init_" ^ tr.transition_name }) first
+        @ others
+    }
+
 (* move equality and inequality facts from precondition to tags because Tamarin cannot handle
   (N)Eq fact generation rules correctly for fresh values *)
 let move_eq_facts_transition (tr : transition) : transition =

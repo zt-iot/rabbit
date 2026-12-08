@@ -23,3 +23,6 @@ val print_error : error Sig.printer
 val optimize : Tamarin.model -> Tamarin.model
 
 val move_eq_facts : Tamarin.model -> Tamarin.model
+
+(** The order and the names in which the rules of a model are printed (see the definition) *)
+val printing_layout : Tamarin.model -> Tamarin.model
