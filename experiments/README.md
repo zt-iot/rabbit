@@ -224,3 +224,26 @@ model and configuration each cell of a row uses. To use the results in a paper, 
 files), the logs in `log/` (which contain the times and verdicts) and the translated models in
 `spthy/` (which give the numbers of transitions). Keep them to check `results.tex` or to
 recompute it with `python3 summarize.py`. Each log holds at most the last 10 MB of Tamarin's output.
+
+## The results of the paper
+
+`paper-results/` holds the run that the paper reports: all 208 runs of the three experiments,
+made with commit `ee64659` (recorded in the `env-*.txt` files), one run at a time, on an
+Apple M3 Ultra (32 cores, 512 GB) with `TIMEOUT=60 CORES=4 MEM=400`:
+
+| Path | Content |
+| --- | --- |
+| `results.tex` | the results, as `summarize.py` writes them |
+| `camserver/`, `benchmarks/`, `comparison/` | each experiment's `results/` and `spthy/`, and `comparison/pv/` |
+| `logs.tar.xz` | the logs of all runs, `DIR/log/` for each experiment |
+
+To check `results.tex`, recompute it from these files:
+
+```sh
+cd paper-results
+tar -xJf logs.tar.xz
+cp ../summarize.py . && python3 summarize.py   # rewrites results.tex; git diff shows no change
+```
+
+The evaluators do not use `paper-results/`: a new run writes to each experiment's own
+`results/`, `log/` and `spthy/`.

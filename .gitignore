@@ -23,3 +23,5 @@ experiments/*/pv/
 experiments/results.tex
 experiments/tables.*
 !experiments/tables.tex
+experiments/paper-results/*/log/
+experiments/paper-results/summarize.py

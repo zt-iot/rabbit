@@ -1,0 +1,331 @@
+theory rabbit
+
+begin
+builtins: natural-numbers
+
+
+// The signature of our model:
+
+
+
+functions: true/0, pk/1, enc/2, sign/2, dec/2, fst/1, snd/1, verify/3, h/1, rab__init_data/0 [private], rab__sym_k/0 [private], rab__priv_k/0 [private]
+equations: fst(<loc__1, loc__0>)=loc__1, snd(<loc__1, loc__0>)=loc__0, dec(enc(loc__1, loc__0), loc__0)=loc__1, verify(sign(loc__1, loc__0), loc__1, pk(loc__0))=true()
+
+// Initializing the access policy rules:
+
+
+
+
+// Add model inits: Client,Server,Client_ta
+
+
+rule Init__system[role="system"]
+  : [  ]
+    --[ Init__('rab__system') ]->
+    [ !ACP__GEN__('rab__system__', 'rab__rab_str'),
+      State__Client(<'rab_____0', 'rab__rab_str'>, 'rab__unit', 'rab__empty', 'rab__empty', <'rab__sign_image', 'rab____secret__priv', 'rab____dev__camera'>),
+      State__Server(<'rab_____0', 'rab__rab_str'>, 'rab__unit', 'rab__empty', 'rab__empty', 'rab____secret__pub'),
+      State__Client_ta(<'rab_____0', 'rab__rab_str'>, 'rab__unit', 'rab__empty', 'rab__empty', rab__sym_k()),
+      File__Server('rab__rab_str', 'rab____secret__pub', pk(rab__priv_k())),
+      !ACP__(<'rab__Server', 'rab__rab_str'>, 'rab____secret__pub', 'rab__fclose'),
+      !ACP__(<'rab__Server', 'rab__rab_str'>, 'rab____secret__pub', 'rab__fread'),
+      !ACP__(<'rab__Server', 'rab__rab_str'>, 'rab____secret__pub', 'rab__fopen'),
+      File__Client_ta('rab__rab_str', 'rab____secret__priv', enc(rab__priv_k(), rab__sym_k())),
+      !ACP__(<'rab__Client_ta', 'rab__rab_str'>, 'rab____secret__priv', 'rab__fclose'),
+      !ACP__(<'rab__Client_ta', 'rab__rab_str'>, 'rab____secret__priv', 'rab__fread'),
+      !ACP__(<'rab__Client_ta', 'rab__rab_str'>, 'rab____secret__priv', 'rab__fopen') ]
+
+
+// Access control of Client:rpc
+
+
+
+// Fact: !ACP__(<'rab__Client', 'rab__rab_str'>, 'rab__rpc', 'rab__close_rpc')
+
+
+rule Init__system__ACP__0[role="system"]
+  : [ !ACP__GEN__('rab__system__', 'rab__rab_str') ]
+    --[ Init__('rab__system__ACP__0') ]->
+    [ !ACP__(<'rab__Client', 'rab__rab_str'>, 'rab__rpc', 'rab__close_rpc') ]
+
+
+// Fact: !ACP__(<'rab__Client', 'rab__rab_str'>, 'rab__rpc', 'rab__invoke_rpc')
+
+
+rule Init__system__ACP__1[role="system"]
+  : [ !ACP__GEN__('rab__system__', 'rab__rab_str') ]
+    --[ Init__('rab__system__ACP__1') ]->
+    [ !ACP__(<'rab__Client', 'rab__rab_str'>, 'rab__rpc', 'rab__invoke_rpc') ]
+
+
+// Fact: !ACP__(<'rab__Client', 'rab__rab_str'>, 'rab__rpc', 'rab__connect_rpc')
+
+
+rule Init__system__ACP__2[role="system"]
+  : [ !ACP__GEN__('rab__system__', 'rab__rab_str') ]
+    --[ Init__('rab__system__ACP__2') ]->
+    [ !ACP__(<'rab__Client', 'rab__rab_str'>, 'rab__rpc', 'rab__connect_rpc') ]
+
+
+// Fact: !ACP__(<'rab__Client', 'rab__rab_str'>, 'rab__rpc', 'rab__')
+
+
+rule Init__system__ACP__3[role="system"]
+  : [ !ACP__GEN__('rab__system__', 'rab__rab_str') ]
+    --[ Init__('rab__system__ACP__3') ]->
+    [ !ACP__(<'rab__Client', 'rab__rab_str'>, 'rab__rpc', 'rab__') ]
+
+
+// Access control of Client:udp
+
+
+
+// Fact: !ACP__(<'rab__Client', 'rab__rab_str'>, 'rab__udp', 'rab__send')
+
+
+rule Init__system__ACP__4[role="system"]
+  : [ !ACP__GEN__('rab__system__', 'rab__rab_str') ]
+    --[ Init__('rab__system__ACP__4') ]->
+    [ !ACP__(<'rab__Client', 'rab__rab_str'>, 'rab__udp', 'rab__send') ]
+
+
+// Access control of Server:udp
+
+
+
+// Fact: !ACP__(<'rab__Server', 'rab__rab_str'>, 'rab__udp', 'rab__recv')
+
+
+rule Init__system__ACP__5[role="system"]
+  : [ !ACP__GEN__('rab__system__', 'rab__rab_str') ]
+    --[ Init__('rab__system__ACP__5') ]->
+    [ !ACP__(<'rab__Server', 'rab__rab_str'>, 'rab__udp', 'rab__recv') ]
+
+
+// Access control of Client_ta:rpc
+
+
+
+// Fact: !ACP__(<'rab__Client_ta', 'rab__rab_str'>, 'rab__rpc', 'rab__accept_rpc')
+
+
+rule Init__system__ACP__6[role="system"]
+  : [ !ACP__GEN__('rab__system__', 'rab__rab_str') ]
+    --[ Init__('rab__system__ACP__6') ]->
+    [ !ACP__(<'rab__Client_ta', 'rab__rab_str'>, 'rab__rpc', 'rab__accept_rpc') ]
+
+
+// Fact: !ACP__(<'rab__Client_ta', 'rab__rab_str'>, 'rab__rpc', 'rab__')
+
+
+rule Init__system__ACP__7[role="system"]
+  : [ !ACP__GEN__('rab__system__', 'rab__rab_str') ]
+    --[ Init__('rab__system__ACP__7') ]->
+    [ !ACP__(<'rab__Client_ta', 'rab__rab_str'>, 'rab__rpc', 'rab__') ]
+
+// Model:  Client
+
+
+rule Client__init_let_intro_scall______0_____1__0_1__89[role="Client"]
+  : [ State__Client(<'rab_____0', param>, return__var__0, 'rab__empty', 'rab__empty', <t__0__0, t__1__0, t__2__0>),
+      !ACP__(<'rab__Client', param>, 'rab__rpc', 'rab__connect_rpc') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_1', param>, 'rab__unit', 'rab__empty', <'rab__rpc', 'rab__'>, <t__0__0, t__1__0, t__2__0>),
+      Req('rab__rpc') ]
+
+rule Client__guarded_new_intr_____1__0_1_____1__0_1__0_2__87[role="Client"]
+  : [ State__Client(<'rab_____1__0_1', param>, return__var__3, 'rab__empty', <l__0__3, l__1__3>, <t__0__3, t__1__3, t__2__3>),
+      Fr(n__0__4),
+      !ACP__(<'rab__Client', param>, l__0__3, 'rab__connect_rpc'),
+      !ACP__(<'rab__Client', param>, l__0__3, 'rab__connect_rpc'),
+      Ack(l__0__3) ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_1__0_2', param>, 'rab__unit', n__0__4, <l__0__3, l__1__3>, <t__0__3, t__1__3, t__2__3>),
+      Chid__Client(param, n__0__4, l__0__3),
+      Conn(l__0__3) ]
+
+rule Client__return_new_out_c_____1__0_1__0_2_____3__85[role="Client"]
+  : [ State__Client(<'rab_____1__0_1__0_2', param>, return__var__6, m__0__6, <l__0__6, l__1__6>, <t__0__6, t__1__6, t__2__6>) ]
+    --[ Loop__In(<'rab__Client', param>, 'rab_____2') ]->
+    [ State__Client(<'rab_____3', param>, 'rab__unit', 'rab__empty', m__0__6, <t__0__6, t__1__6, t__2__6>) ]
+
+rule Client__guarded_let_intr_____3_____3__0_2__0_1__81[role="Client"]
+  : [ State__Client(<'rab_____3', param>, return__var__11, 'rab__empty', l__0__11, <t__0__11, t__1__11, t__2__11>),
+      Fr(n__0__14) ]
+    --[  ]->
+    [ State__Client(<'rab_____3__0_2__0_1', param>, 'rab__unit', 'rab__empty', <n__0__14, n__0__14, l__0__11>, <t__0__11, t__1__11, t__2__11>),
+      Out(n__0__14) ]
+
+rule Client__guarded_skip_rep_____3_____4__80[role="Client"]
+  : [ State__Client(<'rab_____3', param>, return__var__40, 'rab__empty', l__0__40, <t__0__40, t__1__40, t__2__40>) ]
+    --[ Loop__Out(<'rab__Client', param>, 'rab_____2') ]->
+    [ State__Client(<'rab_____4', param>, 'rab__unit', 'rab__empty', l__0__40, <t__0__40, t__1__40, t__2__40>) ]
+
+rule Client__scall_out_let_in_____3__0_2__0_1_____3__0_4__0_2__72[role="Client"]
+  : [ State__Client(<'rab_____3__0_2__0_1', param>, return__var__20, 'rab__empty', <l__0__20, l__1__20, l__2__20>, <t__0__20, t__1__20, t__2__20>),
+      Chid__Client(param, l__2__20, n__0__23),
+      !ACP__(<'rab__Client', param>, n__0__23, 'rab__invoke_rpc') ]
+    --[  ]->
+    [ State__Client(<'rab_____3__0_4__0_2', param>, 'rab__unit', n__0__23, <t__1__20, l__1__20, t__0__20, l__2__20, 'rab__', l__1__20, l__2__20>, <t__0__20, t__1__20, t__2__20>),
+      Chid__Client(param, l__2__20, n__0__23),
+      Invoke(n__0__23, t__0__20, l__1__20, t__1__20) ]
+
+rule Client__guarded_return_c_____3__0_4__0_2_____3__0_5__0_1__68[role="Client"]
+  : [ State__Client(<'rab_____3__0_4__0_2', param>, return__var__25, m__0__25, <l__0__25, l__1__25, l__2__25, l__3__25, l__4__25, l__5__25, l__6__25>, <t__0__25, t__1__25, t__2__25>),
+      !ACP__(<'rab__Client', param>, m__0__25, 'rab__invoke_rpc'),
+      Returned(m__0__25, n__0__25) ]
+    --[  ]->
+    [ State__Client(<'rab_____3__0_5__0_1', param>, 'rab__unit', 'rab__empty', <n__0__25, n__0__25, l__5__25, l__6__25>, <t__0__25, t__1__25, t__2__25>),
+      Out(n__0__25) ]
+
+rule Client__scall_out_event_____3__0_5__0_1_____3__0_7__62[role="Client"]
+  : [ State__Client(<'rab_____3__0_5__0_1', param>, return__var__32, 'rab__empty', <l__0__32, l__1__32, l__2__32, l__3__32>, <t__0__32, t__1__32, t__2__32>) ]
+    --[ ImgSend(l__2__32) ]->
+    [ State__Client(<'rab_____3__0_7', param>, 'rab__unit', 'rab__empty', <l__1__32, l__2__32, l__3__32>, <t__0__32, t__1__32, t__2__32>) ]
+
+rule Client__scall_intro_put______3__0_7_____3__0_10__61[role="Client"]
+  : [ State__Client(<'rab_____3__0_7', param>, return__var__34, 'rab__empty', <l__0__34, l__1__34, l__2__34>, <t__0__34, t__1__34, t__2__34>),
+      !ACP__(<'rab__Client', param>, 'rab__udp', 'rab__send') ]
+    --[  ]->
+    [ State__Client(<'rab_____3__0_10', param>, 'rab__unit', 'rab__empty', l__2__34, <t__0__34, t__1__34, t__2__34>),
+      Store('rab__udp', <l__0__34, l__1__34>) ]
+
+rule Client__scall_intro_get______4_____4__0_3__56[role="Client"]
+  : [ State__Client(<'rab_____4', param>, return__var__43, 'rab__empty', l__0__43, <t__0__43, t__1__43, t__2__43>),
+      Chid__Client(param, l__0__43, n__0__44),
+      !ACP__(<'rab__Client', param>, n__0__44, 'rab__close_rpc') ]
+    --[ Eq__(n__0__44, n__0__45) ]->
+    [ State__Client(<'rab_____4__0_3', param>, 'rab__unit', n__0__44, <l__0__43, l__0__43>, <t__0__43, t__1__43, t__2__43>),
+      Exit(n__0__44) ]
+
+rule Client__get_out_scall_ou_____4__0_3_____7__53[role="Client"]
+  : [ State__Client(<'rab_____4__0_3', param>, return__var__47, m__0__47, <l__0__47, l__1__47>, <t__0__47, t__1__47, t__2__47>) ]
+    --[ ClientClose() ]->
+    [ State__Client(<'rab_____7', param>, 'rab__unit', 'rab__empty', 'rab__empty', <t__0__47, t__1__47, t__2__47>) ]
+
+rule Client__repeat_____3__0_10_____3__39[role="Client"]
+  : [ State__Client(<'rab_____3__0_10', param>, return__var__39, 'rab__empty', l__0__39, <t__0__39, t__1__39, t__2__39>) ]
+    --[ Loop__Back(<'rab__Client', param>, 'rab_____2') ]->
+    [ State__Client(<'rab_____3', param>, return__var__39, 'rab__empty', l__0__39, <t__0__39, t__1__39, t__2__39>) ]
+
+
+// Model:  Server
+
+
+rule Server__init_let_intro_scall______0_____5__75[role="Server"]
+  : [ State__Server(<'rab_____0', param>, return__var__0, 'rab__empty', 'rab__empty', t__0__0),
+      Fr(n__0__3),
+      !ACP__(<'rab__Server', param>, t__0__0, 'rab__fopen'),
+      !ACP__(<'rab__Server', param>, t__0__0, 'rab__fopen'),
+      File__Server(param, t__0__0, n__0__2) ]
+    --[ Loop__In(<'rab__Server', param>, 'rab_____4'),
+        Eq__(n__0__2, n__0__11) ]->
+    [ State__Server(<'rab_____5', param>, 'rab__unit', 'rab__empty', <n__0__11, n__0__3>, t__0__0),
+      File__Server(param, t__0__0, n__0__2),
+      Fd__Server(param, n__0__3, n__0__11) ]
+
+rule Server__guarded_let_intr_____5_____5__0_1__0_0__60[role="Server"]
+  : [ State__Server(<'rab_____5', param>, return__var__16, 'rab__empty', <l__0__16, l__1__16>, t__0__16) ]
+    --[  ]->
+    [ State__Server(<'rab_____5__0_1__0_0', param>, 'rab__unit', 'rab__empty', <'rab__udp', 'rab__', l__0__16, l__1__16>, t__0__16) ]
+
+rule Server__guarded_skip_rep_____5_____8__59[role="Server"]
+  : [ State__Server(<'rab_____5', param>, return__var__33, 'rab__empty', <l__0__33, l__1__33>, t__0__33),
+      False() ]
+    --[ Loop__Out(<'rab__Server', param>, 'rab_____4') ]->
+    [ State__Server(<'rab_____8', param>, 'rab__unit', 'rab__empty', 'rab__empty', t__0__33) ]
+
+rule Server__guarded_return_c_____5__0_1__0_0_____5__0_6__57[role="Server"]
+  : [ State__Server(<'rab_____5__0_1__0_0', param>, return__var__19, 'rab__empty', <l__0__19, l__1__19, l__2__19, l__3__19>, t__0__19),
+      !ACP__(<'rab__Server', param>, l__0__19, 'rab__recv'),
+      Store(l__0__19, n__0__19) ]
+    --[ ImgRecvInvalid(snd(n__0__19)),
+        NEq__(verify(fst(n__0__19), snd(n__0__19), l__2__19), true()) ]->
+    [ State__Server(<'rab_____5__0_6', param>, 'rab__unit', 'rab__empty', <l__2__19, l__3__19>, t__0__19) ]
+
+rule Server__guarded_return_c_____5__0_1__0_0_____5__0_6__56[role="Server"]
+  : [ State__Server(<'rab_____5__0_1__0_0', param>, return__var__19, 'rab__empty', <l__0__19, l__1__19, l__2__19, l__3__19>, t__0__19),
+      !ACP__(<'rab__Server', param>, l__0__19, 'rab__recv'),
+      Store(l__0__19, n__0__19) ]
+    --[ ImgRecvValid(snd(n__0__19)),
+        Eq__(verify(fst(n__0__19), snd(n__0__19), l__2__19), true()) ]->
+    [ State__Server(<'rab_____5__0_6', param>, 'rab__unit', 'rab__empty', <l__2__19, l__3__19>, t__0__19) ]
+
+rule Server__repeat_____5__0_6_____5__32[role="Server"]
+  : [ State__Server(<'rab_____5__0_6', param>, return__var__32, 'rab__empty', <l__0__32, l__1__32>, t__0__32) ]
+    --[ Loop__Back(<'rab__Server', param>, 'rab_____4') ]->
+    [ State__Server(<'rab_____5', param>, return__var__32, 'rab__empty', <l__0__32, l__1__32>, t__0__32) ]
+
+
+// Model:  Client_ta
+
+
+rule Client_ta__init_scall_intro_____0_____0__0_0__0[role="Client_ta"]
+  : [ State__Client_ta(<'rab_____0', param>, return__var__0, 'rab__empty', 'rab__empty', t__0__0) ]
+    --[  ]->
+    [ State__Client_ta(<'rab_____0__0_0', param>, 'rab__unit', 'rab__empty', 'rab__rpc', t__0__0) ]
+
+rule Client_ta__guarded_guarded______2_____2__0_1__86[role="Client_ta"]
+  : [ State__Client_ta(<'rab_____2', param>, return__var__6, 'rab__empty', 'rab__empty', t__0__6),
+      !ACP__(<'rab__Client_ta', param>, 'rab__rpc', 'rab__'),
+      Fr(n__0__13),
+      !ACP__(<'rab__Client_ta', param>, n__0__6, 'rab__fopen'),
+      !ACP__(<'rab__Client_ta', param>, n__0__6, 'rab__fopen'),
+      File__Client_ta(param, n__0__6, n__0__12),
+      !ACP__(<'rab__Client_ta', param>, 'rab__rpc', 'rab__'),
+      Invoke('rab__rpc', n__2__6, n__1__6, n__0__6) ]
+    --[ Eq__(n__0__21, n__0__28),
+        Eq__(n__2__6, 'rab__sign_image'),
+        Eq__(n__0__12, n__0__21) ]->
+    [ State__Client_ta(<'rab_____2__0_1', param>, 'rab__unit', <n__0__6, n__1__6, n__2__6>, 'rab__empty', t__0__6),
+      File__Client_ta(param, n__0__6, n__0__12),
+      Returned('rab__rpc', sign(n__1__6, dec(n__0__21, t__0__6))) ]
+
+rule Client_ta__guarded_put_____0__0_0_____0__0_0__0_1__85[role="Client_ta"]
+  : [ State__Client_ta(<'rab_____0__0_0', param>, return__var__1, 'rab__empty', l__0__1, t__0__1),
+      !ACP__(<'rab__Client_ta', param>, l__0__1, 'rab__accept_rpc'),
+      !ACP__(<'rab__Client_ta', param>, l__0__1, 'rab__accept_rpc'),
+      Req(l__0__1) ]
+    --[  ]->
+    [ State__Client_ta(<'rab_____0__0_0__0_1', param>, 'rab__unit', 'rab__empty', l__0__1, t__0__1),
+      Ack(l__0__1) ]
+
+rule Client_ta__case_out_scall_o_____0__0_0__0_1_____2__84[role="Client_ta"]
+  : [ State__Client_ta(<'rab_____0__0_0__0_1', param>, return__var__3, 'rab__empty', l__0__3, t__0__3) ]
+    --[ Loop__In(<'rab__Client_ta', param>, 'rab_____1') ]->
+    [ State__Client_ta(<'rab_____2', param>, 'rab__unit', 'rab__empty', 'rab__empty', t__0__3) ]
+
+rule Client_ta__guarded_guarded______2_____2__0_1__82[role="Client_ta"]
+  : [ State__Client_ta(<'rab_____2', param>, return__var__6, 'rab__empty', 'rab__empty', t__0__6),
+      !ACP__(<'rab__Client_ta', param>, 'rab__rpc', 'rab__'),
+      Invoke('rab__rpc', n__2__6, n__1__6, n__0__6) ]
+    --[ InValidName__Client_ta(param, n__2__6),
+        NEq__(n__2__6, 'rab__sign_image') ]->
+    [ State__Client_ta(<'rab_____2__0_1', param>, 'rab__unit', <n__0__6, n__1__6, n__2__6>, 'rab__empty', t__0__6) ]
+
+rule Client_ta__guarded_skip_rep_____2_____3__80[role="Client_ta"]
+  : [ State__Client_ta(<'rab_____2', param>, return__var__43, 'rab__empty', 'rab__empty', t__0__43),
+      !ACP__(<'rab__Client_ta', param>, 'rab__rpc', 'rab__'),
+      Exit('rab__rpc') ]
+    --[ Loop__Out(<'rab__Client_ta', param>, 'rab_____1') ]->
+    [ State__Client_ta(<'rab_____3', param>, 'rab__unit', 'rab__empty', 'rab__empty', t__0__43) ]
+
+rule Client_ta__event_____3_____4__46[role="Client_ta"]
+  : [ State__Client_ta(<'rab_____3', param>, return__var__46, 'rab__empty', 'rab__empty', t__0__46) ]
+    --[ ClientTAClose() ]->
+    [ State__Client_ta(<'rab_____4', param>, 'rab__unit', 'rab__empty', 'rab__empty', t__0__46) ]
+
+rule Client_ta__repeat_____2__0_1_____2__42[role="Client_ta"]
+  : [ State__Client_ta(<'rab_____2__0_1', param>, return__var__42, <m__0__42, m__1__42, m__2__42>, 'rab__empty', t__0__42) ]
+    --[ Loop__Back(<'rab__Client_ta', param>, 'rab_____1') ]->
+    [ State__Client_ta(<'rab_____2', param>, return__var__42, 'rab__empty', 'rab__empty', t__0__42) ]
+
+restriction Init__ : " All x #i #j . Init__(x) @ #i & Init__(x) @ #j ==> #i = #j "
+restriction Equality_rule: "All x y #i. Eq__(x,y) @ #i ==> x = y"
+restriction NEquality_rule: "All x #i. NEq__(x,x) @ #i ==> F"
+
+
+lemma Correspondence : all-traces "All new__0 #time__1 . ImgRecvValid(new__0)@#time__1 ==> Ex  #time__2 . ImgSend(new__0)@#time__2 & #time__2 < #time__1 "
+lemma Reachable : exists-trace "Ex new__0 #time__2  #time__1  #time__0 . ImgRecvValid(new__0)@#time__2 & ClientTAClose()@#time__1 & ClientClose()@#time__0 "
+end
+

@@ -1,0 +1,370 @@
+theory rabbit
+
+begin
+builtins: natural-numbers
+
+
+// The signature of our model:
+
+
+
+
+
+
+// Initializing the access policy rules:
+
+
+
+
+// Add model inits: Client,Server
+
+
+rule Init__system[role="system"]
+  : [  ]
+    --[ Init__('rab__system') ]->
+    [ !ACP__GEN__('rab__system__', 'rab__rab_str'),
+      State__Client(<'rab_____0', 'rab__rab_str'>, 'rab__unit', 'rab__empty', 'rab__empty', 'rab__empty'),
+      State__Server(<'rab_____0', 'rab__rab_str'>, 'rab__unit', 'rab__empty', 'rab__empty', 'rab__empty'),
+      File__Client('rab__rab_str', 'rab____data', 'rab__init'),
+      !ACP__(<'rab__Client', 'rab__rab_str'>, 'rab____data', 'rab__fwrite'),
+      !ACP__(<'rab__Client', 'rab__rab_str'>, 'rab____data', 'rab__fopen') ]
+
+
+// Access control of Client:ch_req
+
+
+
+// Fact: !ACP__(<'rab__Client', 'rab__rab_str'>, 'rab__ch_req', 'rab__recv')
+
+
+rule Init__system__ACP__0[role="system"]
+  : [ !ACP__GEN__('rab__system__', 'rab__rab_str') ]
+    --[ Init__('rab__system__ACP__0') ]->
+    [ !ACP__(<'rab__Client', 'rab__rab_str'>, 'rab__ch_req', 'rab__recv') ]
+
+
+// Fact: !ACP__(<'rab__Client', 'rab__rab_str'>, 'rab__ch_req', 'rab__send')
+
+
+rule Init__system__ACP__1[role="system"]
+  : [ !ACP__GEN__('rab__system__', 'rab__rab_str') ]
+    --[ Init__('rab__system__ACP__1') ]->
+    [ !ACP__(<'rab__Client', 'rab__rab_str'>, 'rab__ch_req', 'rab__send') ]
+
+
+// Access control of Server:ch_req
+
+
+
+// Fact: !ACP__(<'rab__Server', 'rab__rab_str'>, 'rab__ch_req', 'rab__recv')
+
+
+rule Init__system__ACP__2[role="system"]
+  : [ !ACP__GEN__('rab__system__', 'rab__rab_str') ]
+    --[ Init__('rab__system__ACP__2') ]->
+    [ !ACP__(<'rab__Server', 'rab__rab_str'>, 'rab__ch_req', 'rab__recv') ]
+
+
+// Fact: !ACP__(<'rab__Server', 'rab__rab_str'>, 'rab__ch_req', 'rab__send')
+
+
+rule Init__system__ACP__3[role="system"]
+  : [ !ACP__GEN__('rab__system__', 'rab__rab_str') ]
+    --[ Init__('rab__system__ACP__3') ]->
+    [ !ACP__(<'rab__Server', 'rab__rab_str'>, 'rab__ch_req', 'rab__send') ]
+
+// Model:  Client
+
+
+rule Client__init_repeat_in_____0_____1__0[role="Client"]
+  : [ State__Client(<'rab_____0', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty') ]
+    --[ Loop__In(<'rab__Client', param>, 'rab_____0') ]->
+    [ State__Client(<'rab_____1', param>, 'rab__unit', 'rab__empty', 'rab__empty', 'rab__empty') ]
+
+rule Client__event_____2_____3__37[role="Client"]
+  : [ State__Client(<'rab_____2', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty') ]
+    --[ Finish() ]->
+    [ State__Client(<'rab_____3', param>, 'rab__unit', 'rab__empty', 'rab__empty', 'rab__empty') ]
+
+rule Client__repeat_out_____1__1_1_____2__36[role="Client"]
+  : [ State__Client(<'rab_____1__1_1', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty') ]
+    --[ Loop__Out(<'rab__Client', param>, 'rab_____0') ]->
+    [ State__Client(<'rab_____2', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty') ]
+
+rule Client__skip_____1__1_0_____1__1_1__35[role="Client"]
+  : [ State__Client(<'rab_____1__1_0', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__1_1', param>, 'rab__unit', 'rab__empty', 'rab__empty', 'rab__empty') ]
+
+rule Client__guarded_____1_____1__1_0__34[role="Client"]
+  : [ State__Client(<'rab_____1', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__1_0', param>, 'rab__unit', 'rab__empty', 'rab__empty', 'rab__empty') ]
+
+rule Client__repeat_____1__0_12_____1__33[role="Client"]
+  : [ State__Client(<'rab_____1__0_12', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty') ]
+    --[ Loop__Back(<'rab__Client', param>, 'rab_____0') ]->
+    [ State__Client(<'rab_____1', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty') ]
+
+rule Client__new_out_____1__0_11_____1__0_12__32[role="Client"]
+  : [ State__Client(<'rab_____1__0_11', param>, return__var, meta__0, 'rab__empty', 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_12', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty') ]
+
+rule Client__let_out_____1__0_10_____1__0_11__31[role="Client"]
+  : [ State__Client(<'rab_____1__0_10', param>, return__var, meta__0, loc__0, 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_11', param>, return__var, meta__0, 'rab__empty', 'rab__empty') ]
+
+rule Client__let_out_____1__0_9_____1__0_10__30[role="Client"]
+  : [ State__Client(<'rab_____1__0_9', param>, return__var, meta__0, <loc__0, loc__1>, 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_10', param>, return__var, meta__0, loc__1, 'rab__empty') ]
+
+rule Client__scall_out_____1__0_8__0_1_____1__0_9__29[role="Client"]
+  : [ State__Client(<'rab_____1__0_8__0_1', param>, return__var, meta__0, <loc__0, loc__1, loc__2, loc__3>, 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_9', param>, return__var, meta__0, <loc__2, loc__3>, 'rab__empty') ]
+
+rule Client__put_____1__0_8__0_0_____1__0_8__0_1__28[role="Client"]
+  : [ State__Client(<'rab_____1__0_8__0_0', param>, return__var, meta__0, <loc__0, loc__1, loc__2, loc__3>, 'rab__empty'),
+      !ACP__(<'rab__Client', param>, loc__1, 'rab__send') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_8__0_1', param>, 'rab__unit', meta__0, <loc__0, loc__1, loc__2, loc__3>, 'rab__empty'),
+      Store(loc__1, loc__0) ]
+
+rule Client__scall_intro_____1__0_8_____1__0_8__0_0__27[role="Client"]
+  : [ State__Client(<'rab_____1__0_8', param>, return__var, meta__0, <loc__0, loc__1>, 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_8__0_0', param>, 'rab__unit', meta__0, <meta__0, 'rab__ch_req', loc__0, loc__1>, 'rab__empty') ]
+
+rule Client__event_____1__0_7_____1__0_8__26[role="Client"]
+  : [ State__Client(<'rab_____1__0_7', param>, return__var, meta__0, <loc__0, loc__1>, 'rab__empty') ]
+    --[ Sent(meta__0) ]->
+    [ State__Client(<'rab_____1__0_8', param>, 'rab__unit', meta__0, <loc__0, loc__1>, 'rab__empty') ]
+
+rule Client__scall_out_____1__0_6__0_1_____1__0_7__25[role="Client"]
+  : [ State__Client(<'rab_____1__0_6__0_1', param>, return__var, meta__0, <loc__0, loc__1, loc__2, loc__3>, 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_7', param>, return__var, meta__0, <loc__2, loc__3>, 'rab__empty') ]
+
+rule Client__case_out_____1__0_6__0_0__0_1_____1__0_6__0_1__24[role="Client"]
+  : [ State__Client(<'rab_____1__0_6__0_0__0_1', param>, return__var, <meta__0, meta__1>, <loc__0, loc__1, loc__2, loc__3>, 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_6__0_1', param>, return__var, meta__1, <loc__0, loc__1, loc__2, loc__3>, 'rab__empty') ]
+
+rule Client__put_____1__0_6__0_0__0_0_____1__0_6__0_0__0_1__23[role="Client"]
+  : [ State__Client(<'rab_____1__0_6__0_0__0_0', param>, return__var, <meta__0, meta__1>, <loc__0, loc__1, loc__2, loc__3>, 'rab__empty'),
+      !ACP__(<'rab__Client', param>, loc__1, 'rab__fwrite') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_6__0_0__0_1', param>, 'rab__unit', <meta__0, meta__1>, <loc__0, loc__1, loc__2, loc__3>, 'rab__empty'),
+      File__Client(param, loc__1, loc__0) ]
+
+rule Client__guarded_____1__0_6__0_0_____1__0_6__0_0__0_0__22[role="Client"]
+  : [ State__Client(<'rab_____1__0_6__0_0', param>, return__var, meta__0, <loc__0, loc__1, loc__2, loc__3>, 'rab__empty'),
+      !ACP__(<'rab__Client', param>, loc__1, 'rab__fwrite'),
+      File__Client(param, loc__1, new__0) ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_6__0_0__0_0', param>, 'rab__unit', <new__0, meta__0>, <loc__0, loc__1, loc__2, loc__3>, 'rab__empty') ]
+
+rule Client__scall_intro_____1__0_6_____1__0_6__0_0__21[role="Client"]
+  : [ State__Client(<'rab_____1__0_6', param>, return__var, meta__0, <loc__0, loc__1>, 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_6__0_0', param>, 'rab__unit', meta__0, <meta__0, 'rab____data', loc__0, loc__1>, 'rab__empty') ]
+
+rule Client__scall_out_____1__0_5__0_1_____1__0_6__20[role="Client"]
+  : [ State__Client(<'rab_____1__0_5__0_1', param>, return__var, meta__0, <loc__0, loc__1, loc__2>, 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_6', param>, return__var, meta__0, <loc__1, loc__2>, 'rab__empty') ]
+
+rule Client__del_____1__0_5__0_0_____1__0_5__0_1__19[role="Client"]
+  : [ State__Client(<'rab_____1__0_5__0_0', param>, return__var, meta__0, <loc__0, loc__1, loc__2>, 'rab__empty'),
+      Fd__Client(param, loc__0, new__0) ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_5__0_1', param>, 'rab__unit', meta__0, <loc__0, loc__1, loc__2>, 'rab__empty') ]
+
+rule Client__scall_intro_____1__0_5_____1__0_5__0_0__18[role="Client"]
+  : [ State__Client(<'rab_____1__0_5', param>, return__var, meta__0, <loc__0, loc__1>, 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_5__0_0', param>, 'rab__unit', meta__0, <loc__1, loc__0, loc__1>, 'rab__empty') ]
+
+rule Client__scall_out_____1__0_4__0_3_____1__0_5__17[role="Client"]
+  : [ State__Client(<'rab_____1__0_4__0_3', param>, return__var, meta__0, <loc__0, loc__1, loc__2>, 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_5', param>, 'rab__unit', meta__0, <return__var, loc__2>, 'rab__empty') ]
+
+rule Client__get_out_____1__0_4__0_2_____1__0_4__0_3__16[role="Client"]
+  : [ State__Client(<'rab_____1__0_4__0_2', param>, return__var, <meta__0, meta__1>, <loc__0, loc__1, loc__2>, 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_4__0_3', param>, return__var, meta__1, <loc__0, loc__1, loc__2>, 'rab__empty') ]
+
+rule Client__return_____1__0_4__0_1_____1__0_4__0_2__15[role="Client"]
+  : [ State__Client(<'rab_____1__0_4__0_1', param>, return__var, <meta__0, meta__1>, <loc__0, loc__1, loc__2>, 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_4__0_2', param>, meta__0, <meta__0, meta__1>, <loc__0, loc__1, loc__2>, 'rab__empty') ]
+
+rule Client__get_intro_____1__0_4__0_0_____1__0_4__0_1__14[role="Client"]
+  : [ State__Client(<'rab_____1__0_4__0_0', param>, return__var, meta__0, <loc__0, loc__1, loc__2>, 'rab__empty'),
+      Fd__Client(param, loc__0, new__0) ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_4__0_1', param>, 'rab__unit', <new__0, meta__0>, <loc__0, loc__1, loc__2>, 'rab__empty'),
+      Fd__Client(param, loc__0, new__0) ]
+
+rule Client__scall_intro_____1__0_4_____1__0_4__0_0__13[role="Client"]
+  : [ State__Client(<'rab_____1__0_4', param>, return__var, meta__0, <loc__0, loc__1>, 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_4__0_0', param>, 'rab__unit', meta__0, <loc__1, loc__0, loc__1>, 'rab__empty') ]
+
+rule Client__let_intro_____1__0_3_____1__0_4__12[role="Client"]
+  : [ State__Client(<'rab_____1__0_3', param>, return__var, meta__0, loc__0, 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_4', param>, 'rab__unit', meta__0, <'rab__', loc__0>, 'rab__empty') ]
+
+rule Client__scall_out_____1__0_2__0_1_____1__0_3__11[role="Client"]
+  : [ State__Client(<'rab_____1__0_2__0_1', param>, return__var, meta__0, <loc__0, loc__1>, 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_3', param>, 'rab__unit', meta__0, return__var, 'rab__empty') ]
+
+rule Client__case_out_____1__0_2__0_0__0_4_____1__0_2__0_1__10[role="Client"]
+  : [ State__Client(<'rab_____1__0_2__0_0__0_4', param>, return__var, <meta__0, meta__1>, <loc__0, loc__1>, 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_2__0_1', param>, return__var, meta__1, <loc__0, loc__1>, 'rab__empty') ]
+
+rule Client__new_out_____1__0_2__0_0__0_3_____1__0_2__0_0__0_4__9[role="Client"]
+  : [ State__Client(<'rab_____1__0_2__0_0__0_3', param>, return__var, <meta__0, meta__1, meta__2>, <loc__0, loc__1>, 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_2__0_0__0_4', param>, return__var, <meta__1, meta__2>, <loc__0, loc__1>, 'rab__empty') ]
+
+rule Client__return_____1__0_2__0_0__0_2_____1__0_2__0_0__0_3__8[role="Client"]
+  : [ State__Client(<'rab_____1__0_2__0_0__0_2', param>, return__var, <meta__0, meta__1, meta__2>, <loc__0, loc__1>, 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_2__0_0__0_3', param>, meta__0, <meta__0, meta__1, meta__2>, <loc__0, loc__1>, 'rab__empty') ]
+
+rule Client__put_____1__0_2__0_0__0_1_____1__0_2__0_0__0_2__7[role="Client"]
+  : [ State__Client(<'rab_____1__0_2__0_0__0_1', param>, return__var, <meta__0, meta__1, meta__2>, <loc__0, loc__1>, 'rab__empty'),
+      !ACP__(<'rab__Client', param>, loc__0, 'rab__fopen') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_2__0_0__0_2', param>, 'rab__unit', <meta__0, meta__1, meta__2>, <loc__0, loc__1>, 'rab__empty'),
+      File__Client(param, loc__0, meta__1) ]
+
+rule Client__new_intro_____1__0_2__0_0__0_0_____1__0_2__0_0__0_1__6[role="Client"]
+  : [ State__Client(<'rab_____1__0_2__0_0__0_0', param>, return__var, <meta__0, meta__1>, <loc__0, loc__1>, 'rab__empty'),
+      Fr(new__0) ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_2__0_0__0_1', param>, 'rab__unit', <new__0, meta__0, meta__1>, <loc__0, loc__1>, 'rab__empty'),
+      Fd__Client(param, new__0, meta__0) ]
+
+rule Client__guarded_____1__0_2__0_0_____1__0_2__0_0__0_0__5[role="Client"]
+  : [ State__Client(<'rab_____1__0_2__0_0', param>, return__var, meta__0, <loc__0, loc__1>, 'rab__empty'),
+      !ACP__(<'rab__Client', param>, loc__0, 'rab__fopen'),
+      File__Client(param, loc__0, new__0) ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_2__0_0__0_0', param>, 'rab__unit', <new__0, meta__0>, <loc__0, loc__1>, 'rab__empty') ]
+
+rule Client__scall_intro_____1__0_2_____1__0_2__0_0__4[role="Client"]
+  : [ State__Client(<'rab_____1__0_2', param>, return__var, meta__0, loc__0, 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_2__0_0', param>, 'rab__unit', meta__0, <'rab____data', loc__0>, 'rab__empty') ]
+
+rule Client__let_intro_____1__0_1_____1__0_2__3[role="Client"]
+  : [ State__Client(<'rab_____1__0_1', param>, return__var, meta__0, 'rab__empty', 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_2', param>, 'rab__unit', meta__0, 'rab__', 'rab__empty') ]
+
+rule Client__new_intro_____1__0_0_____1__0_1__2[role="Client"]
+  : [ State__Client(<'rab_____1__0_0', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty'),
+      Fr(new__0) ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_1', param>, 'rab__unit', new__0, 'rab__empty', 'rab__empty') ]
+
+rule Client__guarded_____1_____1__0_0__1[role="Client"]
+  : [ State__Client(<'rab_____1', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty') ]
+    --[  ]->
+    [ State__Client(<'rab_____1__0_0', param>, 'rab__unit', 'rab__empty', 'rab__empty', 'rab__empty') ]
+
+
+// Model:  Server
+
+
+rule Server__repeat_out_____1__1_1_____2__13[role="Server"]
+  : [ State__Server(<'rab_____1__1_1', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty') ]
+    --[ Loop__Out(<'rab__Server', param>, 'rab_____0') ]->
+    [ State__Server(<'rab_____2', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty') ]
+
+rule Server__skip_____1__1_0_____1__1_1__12[role="Server"]
+  : [ State__Server(<'rab_____1__1_0', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty') ]
+    --[  ]->
+    [ State__Server(<'rab_____1__1_1', param>, 'rab__unit', 'rab__empty', 'rab__empty', 'rab__empty') ]
+
+rule Server__guarded_____1_____1__1_0__11[role="Server"]
+  : [ State__Server(<'rab_____1', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty'),
+      False() ]
+    --[  ]->
+    [ State__Server(<'rab_____1__1_0', param>, 'rab__unit', 'rab__empty', 'rab__empty', 'rab__empty') ]
+
+rule Server__repeat_____1__0_4_____1__10[role="Server"]
+  : [ State__Server(<'rab_____1__0_4', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty') ]
+    --[ Loop__Back(<'rab__Server', param>, 'rab_____0') ]->
+    [ State__Server(<'rab_____1', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty') ]
+
+rule Server__let_out_____1__0_3_____1__0_4__9[role="Server"]
+  : [ State__Server(<'rab_____1__0_3', param>, return__var, 'rab__empty', loc__0, 'rab__empty') ]
+    --[  ]->
+    [ State__Server(<'rab_____1__0_4', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty') ]
+
+rule Server__event_____1__0_2_____1__0_3__8[role="Server"]
+  : [ State__Server(<'rab_____1__0_2', param>, return__var, 'rab__empty', loc__0, 'rab__empty') ]
+    --[ Recv(loc__0) ]->
+    [ State__Server(<'rab_____1__0_3', param>, 'rab__unit', 'rab__empty', loc__0, 'rab__empty') ]
+
+rule Server__scall_out_____1__0_1__0_1_____1__0_2__7[role="Server"]
+  : [ State__Server(<'rab_____1__0_1__0_1', param>, return__var, 'rab__empty', <loc__0, loc__1>, 'rab__empty') ]
+    --[  ]->
+    [ State__Server(<'rab_____1__0_2', param>, 'rab__unit', 'rab__empty', return__var, 'rab__empty') ]
+
+rule Server__case_out_____1__0_1__0_0__0_1_____1__0_1__0_1__6[role="Server"]
+  : [ State__Server(<'rab_____1__0_1__0_0__0_1', param>, return__var, meta__0, <loc__0, loc__1>, 'rab__empty') ]
+    --[  ]->
+    [ State__Server(<'rab_____1__0_1__0_1', param>, return__var, 'rab__empty', <loc__0, loc__1>, 'rab__empty') ]
+
+rule Server__return_____1__0_1__0_0__0_0_____1__0_1__0_0__0_1__5[role="Server"]
+  : [ State__Server(<'rab_____1__0_1__0_0__0_0', param>, return__var, meta__0, <loc__0, loc__1>, 'rab__empty') ]
+    --[  ]->
+    [ State__Server(<'rab_____1__0_1__0_0__0_1', param>, meta__0, meta__0, <loc__0, loc__1>, 'rab__empty') ]
+
+rule Server__guarded_____1__0_1__0_0_____1__0_1__0_0__0_0__4[role="Server"]
+  : [ State__Server(<'rab_____1__0_1__0_0', param>, return__var, 'rab__empty', <loc__0, loc__1>, 'rab__empty'),
+      !ACP__(<'rab__Server', param>, loc__0, 'rab__recv'),
+      Store(loc__0, new__0) ]
+    --[  ]->
+    [ State__Server(<'rab_____1__0_1__0_0__0_0', param>, 'rab__unit', new__0, <loc__0, loc__1>, 'rab__empty') ]
+
+rule Server__scall_intro_____1__0_1_____1__0_1__0_0__3[role="Server"]
+  : [ State__Server(<'rab_____1__0_1', param>, return__var, 'rab__empty', loc__0, 'rab__empty') ]
+    --[  ]->
+    [ State__Server(<'rab_____1__0_1__0_0', param>, 'rab__unit', 'rab__empty', <'rab__ch_req', loc__0>, 'rab__empty') ]
+
+rule Server__let_intro_____1__0_0_____1__0_1__2[role="Server"]
+  : [ State__Server(<'rab_____1__0_0', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty') ]
+    --[  ]->
+    [ State__Server(<'rab_____1__0_1', param>, 'rab__unit', 'rab__empty', 'rab__', 'rab__empty') ]
+
+rule Server__guarded_____1_____1__0_0__1[role="Server"]
+  : [ State__Server(<'rab_____1', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty') ]
+    --[  ]->
+    [ State__Server(<'rab_____1__0_0', param>, 'rab__unit', 'rab__empty', 'rab__empty', 'rab__empty') ]
+
+rule Server__repeat_in_____0_____1__0[role="Server"]
+  : [ State__Server(<'rab_____0', param>, return__var, 'rab__empty', 'rab__empty', 'rab__empty') ]
+    --[ Loop__In(<'rab__Server', param>, 'rab_____0') ]->
+    [ State__Server(<'rab_____1', param>, 'rab__unit', 'rab__empty', 'rab__empty', 'rab__empty') ]
+
+restriction Init__ : " All x #i #j . Init__(x) @ #i & Init__(x) @ #j ==> #i = #j "
+restriction Equality_rule: "All x y #i. Eq__(x,y) @ #i ==> x = y"
+restriction NEquality_rule: "All x #i. NEq__(x,x) @ #i ==> F"
+
+
+lemma Correspondence : all-traces "All new__0 #time__1 . Recv(new__0)@#time__1 ==> Ex  #time__2 . Sent(new__0)@#time__2 & #time__2 < #time__1 "
+lemma Reachable : exists-trace "Ex new__0 #time__1  #time__0 . Recv(new__0)@#time__1 & Finish()@#time__0 "
+end
+

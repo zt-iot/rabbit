@@ -1,0 +1,12 @@
+model	config	lemma	exit	wall_seconds	timeout_minutes	cores	finished
+default.nofile	uncompressed.nosublemmas	Reachable	124	3603	60	4	2026-12-10 15:20:54
+default.nofile	uncompressed.nosublemmas	Correspondence	124	3603	60	4	2026-12-10 16:20:57
+default.nofile	compressed.nosublemmas	Reachable	124	3605	60	4	2026-12-10 17:21:02
+default.nofile	compressed.nosublemmas	Correspondence	0	195	60	4	2026-12-10 17:24:17
+default.nofile	compressed.sublemmas	Reachable	0	188	60	4	2026-12-10 17:27:25
+default.nofile	compressed.sublemmas	Correspondence	0	102	60	4	2026-12-10 17:29:07
+default.nofile	compressed.sublemmas	SubLemmas	124	3600	60	4	2026-12-10 18:29:07
+default.nofile	sapic	Reachable	124	3603	60	4	2026-12-10 19:29:10
+default.nofile	sapic	Correspondence	124	3603	60	4	2026-12-10 20:29:13
+default.nofile	proverif	Reachable	124	3602	60	4	2026-12-10 21:29:15
+default.nofile	proverif	Correspondence	124	3601	60	4	2026-12-10 22:29:16
