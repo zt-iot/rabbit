@@ -198,8 +198,8 @@ in `runs.tsv`:
 - `\restime{MODEL}{CONFIG}{LEMMA}`, e.g. `\restime{default.notampering}{compressed.sublemmas}{Correspondence}`.
   If `exit` is 0, it is the processing time that Tamarin prints at the end of the log,
   rounded to seconds, in bold if the log reports a lemma as falsified. Otherwise it is
-  `TO` (124), `OoM` (200) or `error EXIT`. A run that finished but whose log has no
-  verdict is `error 0`. For ProVerif (configuration `proverif`), which prints no processing
+  `TO` (124), `OoM` (200, or a log that ends with Tamarin's own `out of memory`) or `error EXIT`.
+  A run that finished but whose log has no verdict is `error 0`. For ProVerif (configuration `proverif`), which prints no processing
   time, it is `wall_seconds`, and a query that ProVerif cannot prove prints as `SECONDS (?)`.
 - `\restrans{MODEL}{CONFIG}`: the number of transitions of `spthy/MODEL.CONFIG.spthy`,
   counted as its rules other than the `Init__` and `Const__` rules.

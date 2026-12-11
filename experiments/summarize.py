@@ -16,7 +16,8 @@ results.tex defines three macros, with MODEL, CONFIG and LEMMA as in runs.tsv:
                                    number of runs), first and last (the date of the first start
                                    and of the end of the last run)
 A falsified lemma is \resfalsified{SECONDS}.  A run that did not finish is \resto (timeout),
-\resoom (memory limit) or \reserror{EXIT} (also EXIT 0 when the log has no verdict).
+\resoom (memory limit, or Tamarin stopped itself with "out of memory") or \reserror{EXIT}
+(also EXIT 0 when the log has no verdict).
 For CONFIG proverif, SECONDS is the wall-clock time of the run (ProVerif prints no processing
 time), and a query that ProVerif cannot prove is \resinconclusive{SECONDS}.
 A missing entry is \resmissing.  Define these before \input to change how they look.
@@ -64,9 +65,13 @@ def cell(d, model, config, lemma, rc, wall):
         return r"\resto"
     if rc == 200:
         return r"\resoom"
+    log_file = d / "log" / f"{model}.{config}.{lemma}.log"
+    log = log_file.read_text(errors="replace") if log_file.exists() else ""
     if rc != 0:
+        # Tamarin that runs out of memory below the memory limit stops itself with this message
+        if log.rstrip().endswith("tamarin-prover: out of memory"):
+            return r"\resoom"
         return rf"\reserror{{{rc}}}"
-    log = (d / "log" / f"{model}.{config}.{lemma}.log").read_text(errors="replace")
     if config == "proverif":
         return proverif_cell(log, wall)
     seconds = re.search(r"processing time: ([\d.]+)s", log)
