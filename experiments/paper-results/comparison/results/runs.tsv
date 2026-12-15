@@ -6,7 +6,7 @@ default.nofile	compressed.nosublemmas	Correspondence	0	195	60	4	2026-12-10 17:24
 default.nofile	compressed.sublemmas	Reachable	0	188	60	4	2026-12-10 17:27:25
 default.nofile	compressed.sublemmas	Correspondence	0	102	60	4	2026-12-10 17:29:07
 default.nofile	compressed.sublemmas	SubLemmas	124	3600	60	4	2026-12-10 18:29:07
-default.nofile	sapic	Reachable	251	2614	60	4	2026-12-15 23:11:59
-default.nofile	sapic	Correspondence	124	3601	60	4	2026-12-16 00:12:00
-default.nofile	proverif	Reachable	0	2	60	4	2026-12-16 00:12:02
-default.nofile	proverif	Correspondence	0	2	60	4	2026-12-16 00:12:04
+default.nofile	sapic	Reachable	251	1933	60	4	2026-12-16 03:09:56
+default.nofile	sapic	Correspondence	251	2455	60	4	2026-12-16 03:50:51
+default.nofile	proverif	Reachable	0	2	60	4	2026-12-16 03:50:53
+default.nofile	proverif	Correspondence	0	2	60	4	2026-12-16 03:50:55

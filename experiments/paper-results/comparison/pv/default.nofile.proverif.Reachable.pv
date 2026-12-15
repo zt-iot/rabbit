@@ -1,18 +1,14 @@
 free att:channel.
 free s0:bitstring.
+free sReturned:bitstring.
 free sack:bitstring.
-free sclose:bitstring.
+free sexit:bitstring.
 free sinvoke:bitstring.
 free sreq:bitstring.
-free sreturn:bitstring.
+free ssecret_priv:bitstring.
 free ssign_image:bitstring.
 free sstore:bitstring.
-free sudp:bitstring.
-fun dec(bitstring,bitstring):bitstring.
-fun enc(bitstring,bitstring):bitstring.
 fun fst(bitstring):bitstring.
-fun h(bitstring):bitstring.
-fun notokay():bitstring.
 fun okay():bitstring.
 fun pair(bitstring,bitstring):bitstring.
 fun pk(bitstring):bitstring.
@@ -21,12 +17,10 @@ fun snd(bitstring):bitstring.
 fun verify(bitstring,bitstring,bitstring):bitstring.
 event eClientClose().
 event eClientTAClose().
-event eConnected().
-event eImgRecvInValid(bitstring).
+event eImgRecvInvalid(bitstring).
 event eImgRecvValid(bitstring).
 event eImgSend(bitstring).
-event eInvokeInvalid().
-equation forall loc__0:bitstring, loc__1:bitstring;   dec(enc(loc__1, loc__0), loc__0) = loc__1.
+event eInValidName(bitstring).
 equation forall loc__0:bitstring, loc__1:bitstring;   fst((loc__1, loc__0)) = loc__1.
 equation forall loc__0:bitstring, loc__1:bitstring;   snd((loc__1, loc__0)) = loc__0.
 equation forall loc__0:bitstring, loc__1:bitstring;   verify(sign(loc__1, loc__0), loc__1, pk(loc__0)) = okay.
@@ -37,12 +31,11 @@ query x:bitstring, i:time, j:time, k:time;
  ((event(eClientClose( ))@j) && (event(eClientTAClose( ))@k)) &&
  (event(eImgRecvValid( x ))@i)
 .
-let Client(rpc_2:channel, udp_2:bitstring)=
+let Client(rpc_2:channel, udp_2:channel)=
     new loop_start_2:channel;
     new loop_end_2:channel;
     out(rpc_2,sreq);
     in(rpc_2,=sack);
-    event eConnected( );
     ((!
       (in(loop_start_2,=s0);
        new tmp_2:channel;
@@ -50,18 +43,18 @@ let Client(rpc_2:channel, udp_2:bitstring)=
         | (in(tmp_2,=s0);
            new image_2:bitstring;
            out(att,image_2);
-           out(rpc_2,(sinvoke, (ssign_image, image_2)));
-           in(rpc_2,(=sreturn, sig_2:bitstring));
+           out(rpc_2,(sinvoke, (ssign_image, (image_2, ssecret_priv))));
+           in(rpc_2,(=sReturned, sig_2:bitstring));
            out(att,sig_2);
            event eImgSend( image_2 );
-           out(att,(udp_2, (sstore, (sig_2, image_2))));
-           out(loop_start_2,s0))))
+           ((out(udp_2,(sstore, (sig_2, image_2))))
+          | (out(loop_start_2,s0))))))
       | (in(tmp_2,=s0);
          out(loop_end_2,s0)))))
    | (out(loop_start_2,s0);
       in(loop_end_2,=s0);
-      out(rpc_2,sclose);
-      event eClientClose( ))).
+      ((out(rpc_2,sexit))
+     | (event eClientClose( ))))).
 let ClientTA(priv_k_2:bitstring, rpc_2:channel)=
     new loop_start_2:channel;
     new loop_exit_2:channel;
@@ -70,36 +63,44 @@ let ClientTA(priv_k_2:bitstring, rpc_2:channel)=
     ((!
       (in(loop_start_2,=s0);
        in(rpc_2,m_2:bitstring);
-       let (=m_2)=sclose in 
+       let (=m_2)=sexit in 
            (out(loop_exit_2,s0))
-       else(let (=sinvoke, (=ssign_image, image_2:bitstring))=m_2 in
-            out(rpc_2,(sreturn, sign(image_2, priv_k_2)));
-            out(loop_start_2,s0)
-            else event eInvokeInvalid( );
-                 out(loop_start_2,s0))))
+       else(let (=sinvoke, (fname_2:bitstring, (image_2:bitstring, priv_path_2:bitstring)))=m_2 in
+            let (=fname_2)=ssign_image in 
+                (out(rpc_2,(sReturned, sign(image_2, priv_k_2)));
+                 out(loop_start_2,s0))
+            else(event eInValidName( fname_2 );
+                 out(loop_start_2,s0))
+            else out(loop_start_2,s0))))
    | (out(loop_start_2,s0);
       in(loop_exit_2,=s0);
       event eClientTAClose( ))).
-let Server(pub_k_2:bitstring, udp_3:bitstring)=
+let Server(pub_k_2:bitstring, udp_2:channel)=
     new loop_start_2:channel;
     ((!
       (in(loop_start_2,=s0);
-       in(att,(udp_4:bitstring, (=sstore, p_2:bitstring)));
-       let res_2:bitstring=verify(fst(p_2), snd(p_2), pub_k_2) in
-       let (=res_2)=okay in 
-           (event eImgRecvValid( snd(p_2) );
-            out(loop_start_2,s0))
-       else(event eImgRecvInValid( snd(p_2) );
-            out(loop_start_2,s0))))
+       in(udp_2,(=sstore, j_2:bitstring));
+       new ch_2:channel;
+       ((((out(ch_2,j_2))
+        | (in(att,w_2:bitstring);
+           out(ch_2,w_2))))
+      | (in(ch_2,p_2:bitstring);
+         let res_2:bitstring=verify(fst(p_2), snd(p_2), pub_k_2) in
+         let (=res_2)=okay in 
+             (event eImgRecvValid( snd(p_2) );
+              out(loop_start_2,s0))
+         else(event eImgRecvInvalid( snd(p_2) );
+              out(loop_start_2,s0))))))
    | (out(loop_start_2,s0))).
 
 
 process
     new rpc_2:channel;
+    new udp_2:channel;
     new priv_k_2:bitstring;
-    ((((Client(rpc_2, sudp))
+    ((((Client(rpc_2, udp_2))
      | (ClientTA(priv_k_2, rpc_2))))
-   | (Server(pk(priv_k_2), sudp)))
+   | (Server(pk(priv_k_2), udp_2)))
 
 (*
 WARNING: the following wellformedness checks failed!

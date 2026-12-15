@@ -1,121 +1,107 @@
-// SAPIC+ model of the Cam-Image system without the file system; the Rabbit model of the same
-// system is rabbit/default.nofile.rab.  From examples/fmcad2025/default_sapicp.spthy, without
-// the builtin natural-numbers, which the model does not use and which Tamarin's ProVerif
-// export (-m=proverif) does not support, with the loop of Client choosing at the start of
-// each round, not at its end, whether to run the body or to exit, and with the guarded choice
-// of ClientTA branching on the received message instead of a lock channel.  Outputs on private
-// channels are synchronous: each output has a receiving input in parallel.  SAPIC+ reads
-// !(P) | Q as !(P | Q), so each loop is written ( (!(P)) | Q ): only the body is replicated, and
-// the control that starts the loop runs once.
+// SAPIC+ model of the Cam-Image system without the file system: a transcription of the Rabbit
+// model rabbit/default.nofile.rab, with the system calls of udp_rpc.rab.
+//
+// - Channels.  A Rabbit fact on a channel, c::f(v1, ..., vn), is the message <'f', v1, ..., vn>
+//   on the private channel c.  The channels rpc and udp are private, so the attacker can neither
+//   read nor write them.
+// - put and case.  A case on a fact is an input of the tagged message.  put is asynchronous in
+//   Rabbit.  It is an output in parallel with the rest of the process, (out(c, m) | P), where the
+//   process does not wait on c next (send and close_rpc); it is a plain (synchronous) output where
+//   the process next waits on c for a reply that the receiver can send only after receiving the
+//   message (connect_rpc, accept_rpc, invoke_rpc and the TA's return).  There the two have the
+//   same behaviour, and the process cannot receive its own message.
+// - Attacker.  eaves_mem(v), put [::Out(v)], is an output to the attacker, out(v).
+//   tamper_channel on the server's recv consumes a pending store(j) and a term w of the attacker
+//   and returns w, and recv consumes store(v) and returns v: the server takes a pending message
+//   on udp and then receives either it or a term from the attacker.  As in Rabbit, the attacker
+//   cannot inject or replay messages on udp.
+// - Loops.  repeat [] -> c1 until [] -> c2 is νl.νe.(!l().νx.(x̄() | x().c₁.l̄() | x().ē()) |
+//   l̄().e().c₂); the loop of the TA branches on the next message on rpc, invoke(...) or exit(); the
+//   loop of the server, which never exits, is νl.(!l().c.l̄() | l̄()).  SAPIC+ reads !(P) | Q as
+//   !(P | Q), so each loop is written ( (!(P)) | Q ).
 
 theory rabbit
 
 begin
 options: translation-state-optimisation, translation-compress-events
 
+functions: true/0, verify/3, snd/1, fst/1, sign/2, pk/1
+equations: verify(sign(loc__1, loc__0), loc__1, pk(loc__0))=true(), snd(<loc__1, loc__0>)=loc__0, fst(<loc__1, loc__0>)=loc__1
 
 
-// The signature of our model:
-functions: true/0, h/1, verify/3, snd/1, fst/1, dec/2, sign/2, enc/2, pk/1, false/0
-equations: verify(sign(loc__1, loc__0), loc__1, pk(loc__0))=true(), dec(enc(loc__1, loc__0), loc__0)=loc__1, snd(<loc__1, loc__0>)=loc__0, fst(<loc__1, loc__0>)=loc__1
-
-
-let Client(rpc:channel, udp) =
-    // internal channels for loops
+let Client(rpc:channel, udp:channel) =
     new loop_start:channel;
     new loop_end:channel;
 
-    // build rpc connection
-    out (rpc, 'req');
-    in (rpc, 'ack');
-    event Connected ();
-    // A loop round chooses at its start whether to run the body or to exit, as in the encoding
-    // νl.νe.(!l().νx.(x̄() | x().c₁.l̄() | x().ē()) | l̄().e().c₂).
-    // An output on a private channel waits until an input in parallel receives it, so the output
-    // on tmp is in parallel with the two inputs, not before them.
-    ( (!( in(loop_start, '0'); // consume a fuel
-       new tmp:channel;
-       ( out(tmp, '0') // nondeterministic choice: body or exit
-       | (in(tmp, '0');
-          new image; // take a photo
-          out(image); // eavesdrop image
-          out(rpc, <'invoke', <'sign_image', image> >); // invoke sign_image
-          in(rpc, <'return', sig>); // get return value
-          out(sig); // eavesdrop signature
-          event ImgSend(image); // tag event
-          out(<udp, <'store', <sig, image> > >); // send the signed image to the public channel
-          out(loop_start, '0')) // next round
-       | (in(tmp, '0'); out(loop_end, '0')) ) )) // exit the loop
-    |
-    ( // main control
-        out(loop_start, '0'); // initiate the above loop
-        in(loop_end, '0'); // if the loop ends, closese the rpc connection.
-        out(rpc, 'close');
-        event ClientClose ()
-    ) )
+    out(rpc, <'req'>);                                           // connect_rpc: put req()
+    in(rpc, <'ack'>);                                            //              case ack()
+    ( (!( in(loop_start, '0');
+          new tmp:channel;
+          ( out(tmp, '0')
+          | (in(tmp, '0');                                       // repeat [] ->
+             new image;                                          //   get_picture()
+             out(image);                                         //   eaves_mem(image)
+             out(rpc, <'invoke', 'sign_image', image, 'secret_priv'>);  // invoke_rpc: put invoke(...)
+             in(rpc, <'Returned', sig>);                         //             case Returned(v)
+             out(sig);                                           //   eaves_mem(sig)
+             event ImgSend(image);
+             ( out(udp, <'store', <sig, image>>)                 //   send: put store(v)
+             | out(loop_start, '0') ))                           //   next round
+          | (in(tmp, '0'); out(loop_end, '0')) ) ))              // until [] -> skip
+    | (out(loop_start, '0');
+       in(loop_end, '0');
+       ( out(rpc, <'exit'>)                                      // close_rpc: put exit()
+       | event ClientClose() ) ) )
 
 let ClientTA(priv_k, rpc:channel) =
-    // internal channels for loops
     new loop_start:channel;
     new loop_exit:channel;
 
-    // build rpc connection
-    in(rpc, 'req');
-    out(rpc, 'ack');
+    in(rpc, <'req'>);                                            // accept_rpc: case req()
+    out(rpc, <'ack'>);                                           //             put ack()
+    ( (!( in(loop_start, '0');
+          in(rpc, m);                                            // guards invoke(...) and exit()
+          if m = <'exit'> then
+              out(loop_exit, '0')                                // until exit() -> skip
+          else
+              (let <'invoke', fname, image, priv_path> = m in    // repeat invoke(fname, image, priv_path) ->
+                  (if fname = 'sign_image' then
+                      out(rpc, <'Returned', sign(image, priv_k)>);  //   put Returned(signed)
+                      out(loop_start, '0')
+                  else
+                      event InValidName(fname);
+                      out(loop_start, '0'))
+              else
+                  out(loop_start, '0')) ))                       // no other message arrives here
+    | (out(loop_start, '0'); in(loop_exit, '0'); event ClientTAClose()) )
 
-    ( (!( // loop body
-
-        in(loop_start, '0'); // consume a fuel
-
-        // guarded choice: the next message on rpc decides the branch
-        in(rpc, m);
-        if m = 'close' then
-            out(loop_exit, '0') // GUARD 2: when exit is called, exit the loop
-        else
-            (let <'invoke', <'sign_image', image> > = m in // GUARD 1: when invoke is called, sign, then loop
-                out(rpc, <'return', sign(image, priv_k)>);
-                out(loop_start, '0')
-            else
-                event InvokeInvalid();
-                out(loop_start, '0'))
-    ))
-    |
-    ( // main control
-        out(loop_start, '0'); in(loop_exit, '0'); event ClientTAClose ()
-    ) )
-
-
-let Server(pub_k, udp) =
-    // internal channels for loops
+let Server(pub_k, udp:channel) =
     new loop_start:channel;
 
-    ( (!( // loop body
-        in(loop_start, '0'); // consume a fuel
+    ( (!( in(loop_start, '0');                                   // repeat [] ->
+          in(udp, <'store', j>);                                 //   a pending store(j)
+          new ch:channel;
+          ( out(ch, j)                                           //   recv: v
+          | (in(w); out(ch, w))                                  //   tamper_channel: w of the attacker
+          | (in(ch, p);
+             let res = verify(fst(p), snd(p), pub_k) in
+             if res = true
+             then event ImgRecvValid(snd(p));
+                  out(loop_start, '0')
+             else event ImgRecvInvalid(snd(p));
+                  out(loop_start, '0')) ) ))
+    | out(loop_start, '0') )                                     // until False() -> skip: never
 
-        in(<udp, <'store', p> >);
-        let res = verify(fst(p), snd(p), pub_k) in
-        if res = true
-        then event ImgRecvValid(snd(p)) ;
-            out(loop_start, '0')
-        else event ImgRecvInValid(snd(p));
-            out(loop_start, '0')
-    ))
-    |
-    out(loop_start, '0') )
 
-
-// main process
 process:
     new rpc:channel;
+    new udp:channel;
     new priv_k;
 
-    (Client (rpc, 'udp') | ClientTA(priv_k, rpc) | Server(pk(priv_k), 'udp'))
-
+    ( Client(rpc, udp) | ClientTA(priv_k, rpc) | Server(pk(priv_k), udp) )
 
 
 lemma Correspondence : all-traces "All x #j  . ImgRecvValid(x) @ #j ==> Ex #i . ImgSend (x) @ i & i < j"
 lemma Reachable : exists-trace "Ex x #i #j #k  . ClientClose() @ #j & ClientTAClose() @ #k & ImgRecvValid(x) @ #i"
-// lemma Integrity : exists-trace "Ex x #i  . ImgRecvValid(x) @ #i"
-// lemma Reachable2 : exists-trace "Ex #i  . Connected() @ #i "
 
 end
