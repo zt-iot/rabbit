@@ -1,0 +1,8 @@
+start: 2026-12-15 20:22:10 JST
+commit: 0c1aca55053a0b850d3c9e0c59db7e1a5f49d778
+rabbit: /Users/sewon/rabbit-eval/_build/default/src/rabbit.exe
+Tamarin version 1.10.0
+Maude version 2.7.1
+Proverif 2.05
+machine: Darwin arm64, Apple M3 Ultra 32 549755813888
+TIMEOUT=60 CORES=4 MEM=400

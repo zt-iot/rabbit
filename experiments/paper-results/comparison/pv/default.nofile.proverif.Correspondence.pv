@@ -45,16 +45,16 @@ let Client(rpc_2:channel, udp_2:bitstring)=
     !
     (((in(loop_start_2,=s0);
        new tmp_2:channel;
-       out(tmp_2,s0);
-       ((in(tmp_2,=s0);
-         new image_2:bitstring;
-         out(att,image_2);
-         out(rpc_2,(sinvoke, (ssign_image, image_2)));
-         in(rpc_2,(=sreturn, sig_2:bitstring));
-         out(att,sig_2);
-         event eImgSend( image_2 );
-         out(att,(udp_2, (sstore, (sig_2, image_2))));
-         out(loop_start_2,s0))
+       ((((out(tmp_2,s0))
+        | (in(tmp_2,=s0);
+           new image_2:bitstring;
+           out(att,image_2);
+           out(rpc_2,(sinvoke, (ssign_image, image_2)));
+           in(rpc_2,(=sreturn, sig_2:bitstring));
+           out(att,sig_2);
+           event eImgSend( image_2 );
+           out(att,(udp_2, (sstore, (sig_2, image_2))));
+           out(loop_start_2,s0))))
       | (in(tmp_2,=s0);
          out(loop_end_2,s0))))
     | (out(loop_start_2,s0);
@@ -68,26 +68,14 @@ let ClientTA(priv_k_2:bitstring, rpc_2:channel)=
     out(rpc_2,sack);
     !
     (((in(loop_start_2,=s0);
-       new lock_2:channel;
-       out(lock_2,okay);
-       ((in(rpc_2,(=sinvoke, args_2:bitstring));
-         in(lock_2,b_3:bitstring);
-         let (=b_3)=okay in 
-             (out(lock_2,notokay);
-              let (=ssign_image, image_2:bitstring)=args_2 in
-              out(rpc_2,(sreturn, sign(image_2, priv_k_2)));
-              out(loop_start_2,s0)
-              else event eInvokeInvalid( );
-                   out(loop_start_2,s0))
-         else(out(rpc_2,(sinvoke, args_2));
-              out(lock_2,notokay)))
-      | (in(rpc_2,=sclose);
-         in(lock_2,b_4:bitstring);
-         let (=b_4)=okay in 
-             (out(loop_exit_2,s0);
-              out(lock_2,notokay))
-         else(out(rpc_2,sclose);
-              out(lock_2,notokay)))))
+       in(rpc_2,m_2:bitstring);
+       let (=m_2)=sclose in 
+           (out(loop_exit_2,s0))
+       else(let (=sinvoke, (=ssign_image, image_2:bitstring))=m_2 in
+            out(rpc_2,(sreturn, sign(image_2, priv_k_2)));
+            out(loop_start_2,s0)
+            else event eInvokeInvalid( );
+                 out(loop_start_2,s0)))
     | (out(loop_start_2,s0);
        in(loop_exit_2,=s0);
        event eClientTAClose( )))).
