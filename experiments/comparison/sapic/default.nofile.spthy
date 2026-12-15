@@ -1,8 +1,10 @@
 // SAPIC+ model of the Cam-Image system without the file system; the Rabbit model of the same
 // system is rabbit/default.nofile.rab.  From examples/fmcad2025/default_sapicp.spthy, without
 // the builtin natural-numbers, which the model does not use and which Tamarin's ProVerif
-// export (-m=proverif) does not support, and with the loop of Client choosing at the start of
-// each round, not at its end, whether to run the body or to exit.
+// export (-m=proverif) does not support, with the loop of Client choosing at the start of
+// each round, not at its end, whether to run the body or to exit, and with the guarded choice
+// of ClientTA branching on the received message instead of a lock channel.  Outputs on private
+// channels are synchronous: each output has a receiving input in parallel.
 
 theory rabbit
 
@@ -27,9 +29,12 @@ let Client(rpc:channel, udp) =
     event Connected ();
     // A loop round chooses at its start whether to run the body or to exit, as in the encoding
     // νl.νe.(!l().νx.(x̄() | x().c₁.l̄() | x().ē()) | l̄().e().c₂).
+    // An output on a private channel waits until an input in parallel receives it, so the output
+    // on tmp is in parallel with the two inputs, not before them.
     !( in(loop_start, '0'); // consume a fuel
-       new tmp:channel; out(tmp, '0'); // nondeterministic choice: body or exit
-       ( (in(tmp, '0');
+       new tmp:channel;
+       ( out(tmp, '0') // nondeterministic choice: body or exit
+       | (in(tmp, '0');
           new image; // take a photo
           out(image); // eavesdrop image
           out(rpc, <'invoke', <'sign_image', image> >); // invoke sign_image
@@ -60,33 +65,17 @@ let ClientTA(priv_k, rpc:channel) =
 
         in(loop_start, '0'); // consume a fuel
 
-        // guarded choice
-        new lock:channel;
-        out(lock, true); // lock for choice
-
-        ((
-            in(rpc, <'invoke', args>); // GUARD 1: when invoke is called, do what is required then loop
-            in(lock, b);
-            if b=true then
-            out(lock, false);
-            (let <'sign_image', image> = args in
+        // guarded choice: the next message on rpc decides the branch
+        in(rpc, m);
+        if m = 'close' then
+            out(loop_exit, '0') // GUARD 2: when exit is called, exit the loop
+        else
+            (let <'invoke', <'sign_image', image> > = m in // GUARD 1: when invoke is called, sign, then loop
                 out(rpc, <'return', sign(image, priv_k)>);
                 out(loop_start, '0')
             else
                 event InvokeInvalid();
-                out(loop_start, '0')
-            )
-            else out(rpc, <'invoke', args>); out(lock, false) // if locked, return the invoke message and the lock
-        )
-        |
-        (
-            in(rpc, 'close'); // GUARD 2: when exit is called, exit the loop
-            in(lock, b);
-            if b=true then
-            (out(loop_exit, '0'); out(lock, false))
-            else
-            (out(rpc, 'close'); out(lock, false))  // if locked, return the exit message and the lock
-        ))
+                out(loop_start, '0'))
     )
     |
     ( // main control

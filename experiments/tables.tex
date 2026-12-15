@@ -1,10 +1,11 @@
-% Tables built from results.tex, which the evaluators write (summarize.py).
+% Tables built from results.tex, which the evaluators write (summarize.py), or, without a run
+% of your own, from paper-results/results.tex, the results of the paper.
 % Build: cd experiments && pdflatex tables.tex   (a missing result prints a bold ??)
 \documentclass{article}
 \usepackage[margin=1.5cm,landscape]{geometry}
 \usepackage{amssymb}
-\InputIfFileExists{results.tex}{}{}
-\providecommand{\restime}[3]{\textbf{??}}  % if results.tex does not exist
+\InputIfFileExists{results.tex}{}{\InputIfFileExists{paper-results/results.tex}{}{}}
+\providecommand{\restime}[3]{\textbf{??}}  % if neither file exists
 \providecommand{\restrans}[2]{\textbf{??}}
 \providecommand{\resenv}[2]{\textbf{??}}
 
