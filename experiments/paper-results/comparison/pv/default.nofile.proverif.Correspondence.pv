@@ -42,8 +42,8 @@ let Client(rpc_2:channel, udp_2:bitstring)=
     out(rpc_2,sreq);
     in(rpc_2,=sack);
     event eConnected( );
-    !
-    (((in(loop_start_2,=s0);
+    ((!
+      (in(loop_start_2,=s0);
        new tmp_2:channel;
        ((((out(tmp_2,s0))
         | (in(tmp_2,=s0);
@@ -56,18 +56,18 @@ let Client(rpc_2:channel, udp_2:bitstring)=
            out(att,(udp_2, (sstore, (sig_2, image_2))));
            out(loop_start_2,s0))))
       | (in(tmp_2,=s0);
-         out(loop_end_2,s0))))
-    | (out(loop_start_2,s0);
-       in(loop_end_2,=s0);
-       out(rpc_2,sclose);
-       event eClientClose( )))).
+         out(loop_end_2,s0)))))
+   | (out(loop_start_2,s0);
+      in(loop_end_2,=s0);
+      out(rpc_2,sclose);
+      event eClientClose( ))).
 let ClientTA(priv_k_2:bitstring, rpc_2:channel)=
     new loop_start_2:channel;
     new loop_exit_2:channel;
     in(rpc_2,=sreq);
     out(rpc_2,sack);
-    !
-    (((in(loop_start_2,=s0);
+    ((!
+      (in(loop_start_2,=s0);
        in(rpc_2,m_2:bitstring);
        let (=m_2)=sclose in 
            (out(loop_exit_2,s0))
@@ -75,22 +75,22 @@ let ClientTA(priv_k_2:bitstring, rpc_2:channel)=
             out(rpc_2,(sreturn, sign(image_2, priv_k_2)));
             out(loop_start_2,s0)
             else event eInvokeInvalid( );
-                 out(loop_start_2,s0)))
-    | (out(loop_start_2,s0);
-       in(loop_exit_2,=s0);
-       event eClientTAClose( )))).
+                 out(loop_start_2,s0))))
+   | (out(loop_start_2,s0);
+      in(loop_exit_2,=s0);
+      event eClientTAClose( ))).
 let Server(pub_k_2:bitstring, udp_3:bitstring)=
     new loop_start_2:channel;
-    !
-    (((in(loop_start_2,=s0);
+    ((!
+      (in(loop_start_2,=s0);
        in(att,(udp_4:bitstring, (=sstore, p_2:bitstring)));
        let res_2:bitstring=verify(fst(p_2), snd(p_2), pub_k_2) in
        let (=res_2)=okay in 
            (event eImgRecvValid( snd(p_2) );
             out(loop_start_2,s0))
        else(event eImgRecvInValid( snd(p_2) );
-            out(loop_start_2,s0)))
-    | (out(loop_start_2,s0)))).
+            out(loop_start_2,s0))))
+   | (out(loop_start_2,s0))).
 
 
 process

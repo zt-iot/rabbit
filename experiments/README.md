@@ -230,8 +230,9 @@ recompute it with `python3 summarize.py`. Each log holds at most the last 10 MB 
 `paper-results/` holds the run that the paper reports: all 208 runs of the three experiments,
 made with commit `ee64659` (recorded in the `env-*.txt` files), one run at a time, on an
 Apple M3 Ultra (32 cores, 512 GB) with `TIMEOUT=60 CORES=4 MEM=400`.  The four SAPIC+ and
-ProVerif runs of `comparison/` were made again with commit `0c1aca5`, which fixes deadlocks of
-the SAPIC+ model; the Rabbit models of `comparison/` are the same in both commits:
+ProVerif runs of `comparison/` were made again with commit `8f6faf5`, which fixes the SAPIC+
+model (deadlocks, and the code that starts each loop being replicated with the loop's body); the
+Rabbit models of `comparison/` are the same in both commits:
 
 | Path | Content |
 | --- | --- |

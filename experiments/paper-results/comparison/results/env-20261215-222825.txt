@@ -1,5 +1,5 @@
-start: 2026-12-15 20:22:10 JST
-commit: 0c1aca55053a0b850d3c9e0c59db7e1a5f49d778
+start: 2026-12-15 22:28:25 JST
+commit: 8f6faf555023dee574521ef8ec645751a58defc9
 rabbit: /Users/sewon/rabbit-eval/_build/default/src/rabbit.exe
 Tamarin version 1.10.0
 Maude version 2.7.1

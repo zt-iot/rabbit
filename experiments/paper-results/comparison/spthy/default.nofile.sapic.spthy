@@ -4,7 +4,9 @@
 // export (-m=proverif) does not support, with the loop of Client choosing at the start of
 // each round, not at its end, whether to run the body or to exit, and with the guarded choice
 // of ClientTA branching on the received message instead of a lock channel.  Outputs on private
-// channels are synchronous: each output has a receiving input in parallel.
+// channels are synchronous: each output has a receiving input in parallel.  SAPIC+ reads
+// !(P) | Q as !(P | Q), so each loop is written ( (!(P)) | Q ): only the body is replicated, and
+// the control that starts the loop runs once.
 
 theory rabbit
 
@@ -31,7 +33,7 @@ let Client(rpc:channel, udp) =
     // νl.νe.(!l().νx.(x̄() | x().c₁.l̄() | x().ē()) | l̄().e().c₂).
     // An output on a private channel waits until an input in parallel receives it, so the output
     // on tmp is in parallel with the two inputs, not before them.
-    !( in(loop_start, '0'); // consume a fuel
+    ( (!( in(loop_start, '0'); // consume a fuel
        new tmp:channel;
        ( out(tmp, '0') // nondeterministic choice: body or exit
        | (in(tmp, '0');
@@ -43,14 +45,14 @@ let Client(rpc:channel, udp) =
           event ImgSend(image); // tag event
           out(<udp, <'store', <sig, image> > >); // send the signed image to the public channel
           out(loop_start, '0')) // next round
-       | (in(tmp, '0'); out(loop_end, '0')) ) ) // exit the loop
+       | (in(tmp, '0'); out(loop_end, '0')) ) )) // exit the loop
     |
     ( // main control
         out(loop_start, '0'); // initiate the above loop
         in(loop_end, '0'); // if the loop ends, closese the rpc connection.
         out(rpc, 'close');
         event ClientClose ()
-    )
+    ) )
 
 let ClientTA(priv_k, rpc:channel) =
     // internal channels for loops
@@ -61,7 +63,7 @@ let ClientTA(priv_k, rpc:channel) =
     in(rpc, 'req');
     out(rpc, 'ack');
 
-    !( // loop body
+    ( (!( // loop body
 
         in(loop_start, '0'); // consume a fuel
 
@@ -76,18 +78,18 @@ let ClientTA(priv_k, rpc:channel) =
             else
                 event InvokeInvalid();
                 out(loop_start, '0'))
-    )
+    ))
     |
     ( // main control
         out(loop_start, '0'); in(loop_exit, '0'); event ClientTAClose ()
-    )
+    ) )
 
 
 let Server(pub_k, udp) =
     // internal channels for loops
     new loop_start:channel;
 
-    !( // loop body
+    ( (!( // loop body
         in(loop_start, '0'); // consume a fuel
 
         in(<udp, <'store', p> >);
@@ -97,9 +99,9 @@ let Server(pub_k, udp) =
             out(loop_start, '0')
         else event ImgRecvInValid(snd(p));
             out(loop_start, '0')
-    )
+    ))
     |
-    out(loop_start, '0')
+    out(loop_start, '0') )
 
 
 // main process
