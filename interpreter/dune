@@ -1,0 +1,26 @@
+; The compiler is an executable, so share its sources at build time.
+(copy_files ../src/{config,env,ident,input,lexer,location,name,parser,print,sig,spthy,subst,typed,typer,ulexbuf,utils}.ml*)
+
+(rule
+ (target sem.ml)
+ (deps ../src/sem.ml locations.sed)
+ (action (with-stdout-to %{target} (run sed -f locations.sed ../src/sem.ml))))
+
+(rule
+ (target sem.mli)
+ (deps ../src/sem.mli locations.sed)
+ (action (with-stdout-to %{target} (run sed -f locations.sed ../src/sem.mli))))
+
+(library
+ (name rabbit_interpreter)
+ (modules (:standard \ interpreter))
+ (flags -w +a-4-40-41-42-70 -warn-error +a-4-40-42-70)
+ (libraries sedlex menhirLib str unix)
+ (preprocess (pps sedlex.ppx)))
+
+(executable
+ (name interpreter)
+ (public_name rabbit-interpreter)
+ (modules interpreter)
+ (flags -w +a-4-40-41-42-70 -warn-error +a-4-40-42-70)
+ (libraries rabbit_interpreter))

@@ -1,0 +1,15 @@
+(test
+ (name semantics)
+ (libraries rabbit_interpreter)
+ (deps guard.rab (glob_files ../../examples/*.rab)))
+
+(rule
+ (alias runtest)
+ (deps
+  standalone.sh
+  ../../examples/000_simplest.rab
+  scheduler.rab
+  long_run.rab
+  ../../examples/021_pingpong_loop.rab
+  ../../examples/142_structure_fetch_after_delete.rab)
+ (action (run sh standalone.sh %{exe:../interpreter.exe})))

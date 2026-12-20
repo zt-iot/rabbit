@@ -1,0 +1,18 @@
+type proc_t : process
+
+process alice() : proc_t {
+  main {
+    event [::Alice()];
+    event [::Sent()];
+    put [::Message()]
+  }
+}
+
+process bob() : proc_t {
+  main {
+    event [::Bob()];
+    case [::Message()] -> event [::Received()]; event [::Valid()] end
+  }
+}
+
+system alice() | bob() requires [lemma Delivery : reachable ::Valid()]

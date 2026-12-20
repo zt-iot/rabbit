@@ -1,0 +1,31 @@
+(* 16^3 iterations with at least three transitions per inner iteration. *)
+function succ:1
+function pred:1
+equation pred(succ(x)) = x
+const four = succ(succ(succ(succ(0))))
+const eight = succ(succ(succ(succ(four))))
+const twelve = succ(succ(succ(succ(eight))))
+const sixteen = succ(succ(succ(succ(twelve))))
+
+type proc_t : process
+process p() : proc_t {
+  main {
+    var i = sixteen in
+    repeat
+    | [i != 0] ->
+      i := pred(i);
+      var j = sixteen in
+      repeat
+      | [j != 0] ->
+        j := pred(j);
+        var k = sixteen in
+        repeat
+        | [k != 0] -> k := pred(k)
+        until [k = 0] -> skip end
+      until [j = 0] -> skip end
+    until [i = 0] -> skip end;
+    event [::Done()]
+  }
+}
+
+system p() requires [lemma Finished : reachable ::Done()]

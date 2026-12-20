@@ -1,0 +1,23 @@
+{
+  "graphs": [{
+    "jgLabel": "010_self_communication Reachable",
+    "jgDirected": true,
+    "jgNodes": [
+      {"jgnId":"#end","jgnType":"isProtocolRule","jgnLabel":"case_in_event_ca__64"},
+      {"jgnId":"#recv","jgnType":"isProtocolRule","jgnLabel":"case_in_return_c__58",
+       "jgnMetadata":{"jgnConcs":[{"jgnFactName":"State_alice__8_0_6",
+        "jgnFactTerms":[{"jgnConst":"%1"},{"jgnConst":"'()'"},{"jgnConst":"'1'"}]}]}},
+      {"jgnId":"#send","jgnType":"isProtocolRule","jgnLabel":"send_app_in_put___46"},
+      {"jgnId":"#sent","jgnType":"isProtocolRule","jgnLabel":"event_recv_app_i__48"},
+      {"jgnId":"#init","jgnType":"isProtocolRule","jgnLabel":"Init_PG_alice__9"},
+      {"jgnId":"#access","jgnType":"isProtocolRule","jgnLabel":"Access_alice__8"}
+    ],
+    "jgEdges": [
+      {"jgeSource":"#init:c0","jgeTarget":"#access:p0","jgeRelation":"PersistentFact"},
+      {"jgeSource":"#access:c1","jgeTarget":"#send:p0","jgeRelation":"PersistentFact"},
+      {"jgeSource":"#send:c0","jgeTarget":"#sent:p0","jgeRelation":"ProtoFact"},
+      {"jgeSource":"#sent:c0","jgeTarget":"#recv:p1","jgeRelation":"ProtoFact"},
+      {"jgeSource":"#recv:c0","jgeTarget":"#end:p0","jgeRelation":"ProtoFact"}
+    ]
+  }]
+}

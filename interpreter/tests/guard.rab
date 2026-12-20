@@ -1,0 +1,11 @@
+type proc_t : process
+process p() : proc_t {
+  main {
+    put [::A(1), ::A(2)];
+    case
+    | [::A(x), ::A(x)] -> event [::Wrong()]
+    | [::A(x), x != 1] -> event [::Chosen(x)]
+    end
+  }
+}
+system p() requires [lemma Check : reachable ::Chosen(2)]

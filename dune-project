@@ -18,6 +18,7 @@
     menhir
     menhirLib
     sedlex
+    yojson
     re
     (ppxlib (>= 0.33.0))
   ))

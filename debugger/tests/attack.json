@@ -1,0 +1,14 @@
+{
+  "jgNodes": [
+    {"jgnId":"#1","jgnLabel":"new_intro_event___68"},
+    {"jgnId":"#2","jgnLabel":"put_send_app_out__76"},
+    {"jgnId":"#3","jgnLabel":"case_in_return_c__92",
+     "jgnMetadata":{"jgnPrems":[{"jgnFactName":"In","jgnFactTerms":[{"jgnConst":"'42'"}]}]}},
+    {"jgnId":"#4","jgnLabel":"case_in_event_ca__108"}
+  ],
+  "jgEdges": [
+    {"jgeSource":"#1:c0","jgeTarget":"#2:p0"},
+    {"jgeSource":"#2:c0","jgeTarget":"#3:p0"},
+    {"jgeSource":"#3:c0","jgeTarget":"#4:p0"}
+  ]
+}

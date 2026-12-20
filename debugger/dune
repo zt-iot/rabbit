@@ -1,0 +1,9 @@
+(executable
+ (name debugger)
+ (flags -w +a-4-40-41-42-70 -warn-error +a-4-40-42-70)
+ (libraries rabbit_interpreter yojson str unix))
+
+(rule
+ (alias runtest)
+ (deps tests/commands.sh (glob_files tests/*.json) (glob_files ../examples/*.rab))
+ (action (run bash tests/commands.sh %{exe:debugger.exe} %{exe:../src/rabbit.exe})))
